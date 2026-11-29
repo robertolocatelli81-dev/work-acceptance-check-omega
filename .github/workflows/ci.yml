@@ -95,7 +95,7 @@ jobs:
           case $rc in
             0) ;;
             3) echo "$out" | grep '^LIVE DRIFT' | while read -r line; do echo "::warning title=live source drift::$line"; done ;;
-            4) echo "::warning title=live source not downloaded::$(echo "$out" | grep '^ERROR' | head -3 | tr '\n' ' ')" ;;
+            4) echo "::warning title=live source not downloaded::$(echo "$out" | grep '^ERROR' | head -3 | tr '\n' ' ')" ;;   # classe-ok: C2 inside $(…) used as an argument of echo: its status is not read
             *) echo "::error::tools/fetch_sources.py --live failed (exit $rc)"; exit 1 ;;
           esac
   cryptography-versions:
