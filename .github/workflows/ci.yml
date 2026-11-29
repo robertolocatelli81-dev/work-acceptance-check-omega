@@ -54,7 +54,7 @@ jobs:
           set +e; out=$(PATH="${WAR_PATH:-$PATH}" python -B -m unittest discover -s tests 2>&1); rc=$?; set -e   # PATH for python only
           [ $rc = 0 ] || { echo "$out" | tail -80; exit 1; }
           echo "$out" | tail -3
-          echo "$out" | grep -Eq "^Ran 484 tests in [0-9.]+s" || { echo "::error::discovery did not run 484 tests"; exit 1; }
+          grep -Eq "^Ran 484 tests in [0-9.]+s" <<<"$out" || { echo "::error::discovery did not run 484 tests"; exit 1; }
           [ "$(echo "$out" | tail -1 | tr -d '\r')" = "OK" ] || { echo "::error::the summary line is not a plain OK (a skip?)"; exit 1; }
       - name: "no-cryptography: the module is absent, and the tests that do not need it pass"
         if: matrix.deps == 'no-cryptography'
@@ -65,7 +65,7 @@ jobs:
           set +e; out=$(python -B -m unittest test_release_0121 test_cli.CLI.test_exit_74_without_cryptography_full_report test_cli.CLI.test_refused_before_crypto_needs_no_crypto test_cli.CLI.test_refusal_report 2>&1); rc=$?; set -e
           [ $rc = 0 ] || { echo "$out" | tail -60; exit 1; }
           echo "$out" | tail -3
-          echo "$out" | grep -Eq "^Ran 19 tests in [0-9.]+s" || { echo "::error::expected 19 tests"; exit 1; }
+          grep -Eq "^Ran 19 tests in [0-9.]+s" <<<"$out" || { echo "::error::expected 19 tests"; exit 1; }
           [ "$(echo "$out" | tail -1 | tr -d '\r')" = "OK" ] || { echo "::error::not a plain OK (a skip?)"; exit 1; }
       - name: "no-cryptography: the command line gives exit 74 on vector 02 and exit 2 on vector 21"
         if: matrix.deps == 'no-cryptography'
@@ -115,7 +115,7 @@ jobs:
           python -m pip install "cryptography==40.0.0"
           set +e; out=$(python -B -m unittest discover -s tests 2>&1); rc=$?; set -e
           [ $rc = 0 ] || { echo "$out" | tail -60; exit 1; }
-          echo "$out" | grep -Eq "^Ran 484 tests in [0-9.]+s" || { echo "::error::did not run 484 tests"; exit 1; }
+          grep -Eq "^Ran 484 tests in [0-9.]+s" <<<"$out" || { echo "::error::did not run 484 tests"; exit 1; }
           [ "$(echo "$out" | tail -1)" = "OK" ] || { echo "::error::the summary line is not a plain OK (a skip?)"; exit 1; }
       - name: "cryptography 39.0.2: 72 of 484 fail by design, 412 pass (README); any other count, or a skip, is red"
         run: |
@@ -147,46 +147,46 @@ jobs:
           set -e
           out=$(python -B tools/mutate14.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
           echo "$out" | tail -5
-          echo "$out" | grep -qx "killed 68/68" || { echo "::error::expected the line 'killed 68/68'"; exit 1; }
+          grep -qx "killed 68/68" <<<"$out" || { echo "::error::expected the line 'killed 68/68'"; exit 1; }
       - name: "40 targeted mutants of the 0.6.0 (profile 1.4.2) lines, after a control run of the unmutated copy (README)"
         run: |
           set -e
           out=$(python -B tools/mutate142.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
           echo "$out" | tail -5
-          echo "$out" | grep -qx "killed 40/40" || { echo "::error::expected the line 'killed 40/40'"; exit 1; }
+          grep -qx "killed 40/40" <<<"$out" || { echo "::error::expected the line 'killed 40/40'"; exit 1; }
       - name: "32 targeted mutants of the 0.7.0 (profile 1.4.3) lines, after a control run of the unmutated copy (README)"
         run: |
           set -e
           out=$(python -B tools/mutate143.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
           echo "$out" | tail -5
-          echo "$out" | grep -qx "killed 32/32" || { echo "::error::expected the line 'killed 32/32'"; exit 1; }
+          grep -qx "killed 32/32" <<<"$out" || { echo "::error::expected the line 'killed 32/32'"; exit 1; }
       - name: "54 targeted mutants of the 0.8.0 (profile 1.4.4) lines, after a control run of the unmutated copy (README)"
         run: |
           set -e
           out=$(python -B tools/mutate144.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
           echo "$out" | tail -5
-          echo "$out" | grep -qx "killed 54/54" || { echo "::error::expected the line 'killed 54/54'"; exit 1; }
+          grep -qx "killed 54/54" <<<"$out" || { echo "::error::expected the line 'killed 54/54'"; exit 1; }
       - name: "87 targeted mutants of the 0.9.0 (profile 1.4.5) lines, after a control run of the unmutated copy (README)"
         run: |
           set -e
           out=$(python -B tools/mutate145.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
           echo "$out" | tail -5
-          echo "$out" | grep -qx "killed 87/87" || { echo "::error::expected the line 'killed 87/87'"; exit 1; }
+          grep -qx "killed 87/87" <<<"$out" || { echo "::error::expected the line 'killed 87/87'"; exit 1; }
       - name: "40 targeted mutants of the 0.10.0 (profile 1.4.7) lines, after a control run of the unmutated copy (README)"
         run: |
           set -e
           out=$(python -B tools/mutate147.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
           echo "$out" | tail -5
-          echo "$out" | grep -qx "killed 40/40" || { echo "::error::expected the line 'killed 40/40'"; exit 1; }
+          grep -qx "killed 40/40" <<<"$out" || { echo "::error::expected the line 'killed 40/40'"; exit 1; }
       - name: "81 targeted mutants of the 0.11.0 (profile 1.4.8) lines, after a control run of the unmutated copy (README)"
         run: |
           set -e
           out=$(python -B tools/mutate148.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
           echo "$out" | tail -5
-          echo "$out" | grep -qx "killed 81/81" || { echo "::error::expected the line 'killed 81/81'"; exit 1; }
+          grep -qx "killed 81/81" <<<"$out" || { echo "::error::expected the line 'killed 81/81'"; exit 1; }
       - name: "44 targeted mutants of the 0.12.0 (profile 1.4.11) lines, after a control run of the unmutated copy (README)"
         run: |
           set -e
           out=$(python -B tools/mutate1411.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
           echo "$out" | tail -5
-          echo "$out" | grep -qx "killed 44/44" || { echo "::error::expected the line 'killed 44/44'"; exit 1; }
+          grep -qx "killed 44/44" <<<"$out" || { echo "::error::expected the line 'killed 44/44'"; exit 1; }
