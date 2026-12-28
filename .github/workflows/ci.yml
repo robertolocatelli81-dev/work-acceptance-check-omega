@@ -3,6 +3,8 @@ name: ci
 on:
   push:            # every branch, so a branch is measured before it reaches main
   pull_request:
+  schedule:        # every week too: a dependency or a live source can change without a push
+    - cron: "17 6 * * 2"
 permissions:
   contents: read
 defaults:
@@ -10,7 +12,7 @@ defaults:
     shell: bash    # the same shell on Linux, macOS and Windows (Git Bash on Windows)
 jobs:
   tests:
-    # Every Python from the declared floor (3.9) to 3.14, on Linux and Windows (macOS: `tests-macos`), with each set of dependencies:
+    # Every Python from the declared floor (3.9) to 3.14, on Linux and Windows (macOS: `tests-macos`, the same), with each set of dependencies:
     #   full           cryptography (the declared dependency) and the openssl command line (the optional differential of
     #                  tests/test_tsa_pkix.py), the whole suite, 489 tests, none skipped;
     #   no-openssl     cryptography, no openssl on the PATH: the whole suite, 489 tests, none skipped (the differential
@@ -84,23 +86,22 @@ jobs:
               r = json.load(open(f, encoding='utf-8'))['report']
               assert r['cannot_run'] and r['signature_valid'] is None and r['problem_codes'] == codes, r"
   tests-macos:
-    # the steps of `tests` on macOS, 8 jobs, at most 5 at a time (the macOS jobs GitHub runs together for an account): the
-    # oldest and the newest Python. On Intel the newest cryptography with a wheel for it: 48.0.1 on Python 3.9 and on 3.14
-    # (read on PyPI on 2026-12-28; later releases have no wheel for macOS on x86_64).
-    runs-on: ${{ matrix.os }}
+    # the steps of `tests` on macOS (Arm), under the job names that the main branch requires, at most 5 at a time: the macOS jobs
+    # GitHub runs together for an account.
+    name: tests (macos, ${{ matrix.python-version }}, ${{ matrix.deps }})
+    runs-on: ${{ matrix.os }}-latest
     strategy:
       fail-fast: false
       max-parallel: 5
       matrix:
-        os: [macos-latest]
-        python-version: ["3.9", "3.14"]
+        os: [macos]
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
         deps: [full, no-openssl, no-cryptography]
-        include:
-          - {os: macos-15-intel, python-version: "3.9", deps: full}
-          - {os: macos-15-intel, python-version: "3.14", deps: full}
     steps: *test-steps
-  tests-arm:
-    # the steps of `tests` on ARM: the oldest Python that setup-python has there (3.9 on Linux, 3.11 on Windows) and the newest
+  tests-more:
+    # the steps of `tests` on ARM: the oldest Python that setup-python has there (3.9 on Linux, 3.11 on Windows) and the newest;
+    # and on macOS on Intel, with the newest cryptography with a wheel for it: 48.0.1 on Python 3.9 and on 3.14 (read on PyPI on
+    # 2026-12-28; later releases have no wheel for macOS on x86_64).
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -110,6 +111,8 @@ jobs:
           - {os: ubuntu-24.04-arm, python-version: "3.14", deps: full}
           - {os: windows-11-arm, python-version: "3.11", deps: full}
           - {os: windows-11-arm, python-version: "3.14", deps: full}
+          - {os: macos-15-intel, python-version: "3.9", deps: full}
+          - {os: macos-15-intel, python-version: "3.14", deps: full}
     steps: *test-steps
   live-sources:
     # Informative: the live URLs of SOURCES.json against the pinned bytes. A drift (exit 3) or a live URL that cannot

@@ -16,7 +16,7 @@ There is no bug bounty.
 Supported versions: the latest release (see `CHANGELOG.md`) and the latest commit of the default branch.
 
 Platforms the CI tests (`.github/workflows/ci.yml`, run on every push), each with the openssl command line, without it, and
-without `cryptography`: Linux (`ubuntu-latest`; `ubuntu-24.04` for Python 3.9, which has no build for `ubuntu-26.04`) and
-Windows (`windows-latest`) with Python 3.9 to 3.14, macOS on Arm (`macos-latest`) with Python 3.9 and 3.14; and macOS on
+without `cryptography`: Linux (`ubuntu-latest`; `ubuntu-24.04` for Python 3.9, which has no build for `ubuntu-26.04`),
+Windows (`windows-latest`) and macOS on Arm (`macos-latest`) with Python 3.9 to 3.14; and macOS on
 Intel (`macos-15-intel`) with Python 3.9 and 3.14, Linux on Arm (`ubuntu-24.04-arm`) with Python 3.9 and 3.14 and Windows on
 Arm (`windows-11-arm`) with Python 3.11 and 3.14, these three with the openssl command line only. Other systems are not tested.

@@ -28,8 +28,8 @@ The exit code of the command line changes in three cases; no reading of the prof
   failed, so that family had no real control. It now gives a verdict there; an exception is recorded (`lax_crashed`, 45 of its
   689 failures) and no longer satisfies the test that every family is caught. The README table said 42 for the family 1.4.11; it
   is 10, as `results/fuzz.txt` said.
-- CI: macOS runs the oldest and the newest Python, at most five jobs at a time; macOS on Intel, Linux on Arm and Windows on Arm
-  are added, each with the oldest Python it has and the newest; Linux and Windows on x64 keep every Python from 3.9 to 3.14.
+- CI: macOS on Intel, Linux on Arm and Windows on Arm are added, each with the oldest Python it has and the newest; at most five
+  macOS (Arm) jobs at a time. The CI runs every week too, and Dependabot proposes the new releases of the actions.
 
 ## 0.12.2 (2026-11-28)
 
