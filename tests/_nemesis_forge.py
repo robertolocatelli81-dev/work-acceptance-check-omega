@@ -1,5 +1,5 @@
 # NEMESIS own builder: signed receipts + structural RFC 3161 TimeStampResp (DER written here, independent of tools/)
-import json, base64, hashlib, copy, sys
+import json, base64, hashlib, copy
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 def L(n):

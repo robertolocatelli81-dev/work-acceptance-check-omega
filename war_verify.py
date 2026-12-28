@@ -37,7 +37,8 @@ Standard library + `cryptography` (Ed25519 arithmetic engine, X.509 certificate 
 Exit codes:  0  the record is accepted as stated (signature valid, no problem codes, commitment order decided)
                 AND no local block applies (report field "local_blocks"): the key file came from --keys, the
                 signing key is not a test key, every time-stamp token whose time was used was authenticated
-                (--tokens pkix), supplied files match the record, no key in the key file is rejected,
+                (--tokens pkix), no supplied token is found failed, untrusted, unsupported or without a signer with
+                --tsa-roots, a supplied record token covers the record, supplied files match the record, no key in the key file is rejected,
                 receipt.key_id agrees with signature.key_id (a profile code under 1.3, a local block under
                 --key-id-agreement require, not required under --key-id-agreement ignore), and a relying party's
                 key list came from --relying-party-keys, not from the document, with no defective entry
@@ -47,6 +48,8 @@ Exit codes:  0  the record is accepted as stated (signature valid, no problem co
              3  --vector mode: our outcome differs from the vector's "expected" object
             64  usage error
             74  a check could not run (e.g. `cryptography` missing, --tsa-roots unreadable); a report is printed
+             More than one at once: a defect found (2, 1) comes before a check that could not run (74), and that before 0;
+             the report lists in "cannot_run" what was not checked, under exit 1 too (README, "Order of the exit codes")
 """
 import base64
 import binascii
@@ -58,7 +61,7 @@ import sys
 import unicodedata
 from fractions import Fraction
 
-VERSION = "war_verify 0.12.2"
+VERSION = "war_verify 0.12.3"
 
 try:  # the only third-party dependency; its absence is exit 74, never a silent skip
     from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
@@ -797,7 +800,7 @@ def ed25519_verify(pub, msg, sig, mode, sig_r="prime-order"):
         if ca != "prime-order":
             return False, "public key is %s (strict mode)" % ca
     try:
-        Ed25519PublicKey.from_public_bytes(pub).verify(sig, msg)
+        Ed25519PublicKey.from_public_bytes(pub).verify(sig, msg)     # classe-ok: C146 the order is checked above under strict, the default (ed_point_class)
     except InvalidSignature:
         return False, "signature does not verify"
     except ValueError as e:
@@ -1025,12 +1028,11 @@ def parse_token(ci, opts, notes):
         raise Refusal("eContent [0] EXPLICIT must hold one OCTET STRING")
     econtent = der_octets(ew[0], "eContent")
     i = 3
-    certs, crls, signer_infos = [], None, None
+    certs, signer_infos = [], None
     if i < len(sd) and sd[i].tag == 0xA0:
         certs = sd[i].kids()
         i += 1
     if i < len(sd) and sd[i].tag == 0xA1:
-        crls = sd[i]
         i += 1
         notes.append("SignedData.crls present (not used)")
     if i < len(sd):
@@ -1200,7 +1202,7 @@ MAX_FILE_BYTES = 16 * 1024 * 1024     # 0.12.1: every file is read with a bound 
 
 def read_bounded(path):
     """The bytes of a file, or Refusal past MAX_FILE_BYTES: a device or a pipe that never ends is not read to the end."""
-    with open(path, "rb") as fh:
+    with open(path, "rb") as fh:     # classe-ok: C117 the caller names the file, a pipe such as <(command) included
         data = fh.read(MAX_FILE_BYTES + 1)
     if len(data) > MAX_FILE_BYTES:
         raise Refusal("file larger than %d bytes" % MAX_FILE_BYTES, path)
@@ -2358,6 +2360,8 @@ def verify(inputs, options=None, keys_override=None, rp_override=NOT_GIVEN):
             if anchors is not None:
                 details[("criteria_token" if key == "criteria" else "record_token") + "_tsa_signature"] = \
                     {"status": "failed", "reasons": ["inputs.%s is not canonical base64: not decoded" % name]}
+    if opts["tsa_roots"] and set(tsa_sig.values()) - {"verified", "not_evaluated"}:   # 0.12.3: under --tokens structural too
+        ext.add("X_TSA_UNVERIFIED")
     if crit_parsed is not None and crit_parsed["token"] is None:
         ext.add("X_CRITERIA_TOKEN_NOT_GRANTED")
     if rec_parsed is not None and rec_parsed["token"] is None:
@@ -2385,6 +2389,8 @@ def verify(inputs, options=None, keys_override=None, rp_override=NOT_GIVEN):
             ext.add("X_TIMESTAMP_METADATA_DISAGREES")
     if "receipt_tsr_base64" in noncanon:                                 # 1.4.2 R1: matches nothing
         rec_ts = "imprint_mismatch"
+    if rec_ts == "imprint_mismatch":
+        ext.add("X_RECORD_TOKEN_MISMATCH")
     if ts_declared and ts_digest_ok and ts["digest_sha256"] != receipt_digest.hex():
         ext.add("X_TIMESTAMP_METADATA_DISAGREES")
 
@@ -2394,7 +2400,7 @@ def verify(inputs, options=None, keys_override=None, rp_override=NOT_GIVEN):
     committed_at = parse_stated_time(r["criteria"]["committed_at"], opts["stated_fraction"])
     crit_sha = r["criteria"]["sha256"]
     crit_digest = bytes.fromhex(crit_sha) if _HEX64.match(crit_sha) else None    # 1.4.2 R2: upper case, no digest
-    commit_time, commit_acc, commit_tst = None, None, None
+    commit_time, commit_tst = None, None
     if "criteria_tsr_base64" in noncanon:                                # 1.4.2 R1: matches nothing (reading)
         problems.add("CRITERIA_TIMESTAMP_MISMATCH")
         details["criteria_token_imprint"] = ["criteria_tsr_base64 is not canonical base64: matches nothing"]
@@ -2412,7 +2418,6 @@ def verify(inputs, options=None, keys_override=None, rp_override=NOT_GIVEN):
             commit_tst = crit_tok["tst"]
     if commit_tst is not None:
         commit_time = commit_tst["gen"]["instant"]
-        commit_acc = commit_tst["accuracy"]
         # cb7e8f1 vector 88 (clarification of 2026-10-27): with a usable criteria token, step 5 does not use
         # committed_at; one in another form disagrees with genTime: CRITERIA_TIME_MISMATCH, not RECEIPT_TIME_UNREADABLE.
         if committed_at is None or not _times_agree(committed_at, commit_tst["gen"], opts["time_agreement"]):
@@ -2494,6 +2499,11 @@ def verify(inputs, options=None, keys_override=None, rp_override=NOT_GIVEN):
             before = "undetermined"
         if before == "no":
             problems.add("CRITERIA_COMMITTED_AFTER_CHECK")
+            if opts["tokens"] == "pkix" and roots is None and opts["reference_time"] == "covering-token" and \
+                    rec_ts == "imprint_match" and rgen is not None and commit_time < rgen["instant"]:
+                # The reference asked for is the record token's genTime, which could not be authenticated: read on
+                # issued_utc the order is no, on that genTime it may be yes.
+                details["problem_codes_not_proven"] = ["CRITERIA_COMMITTED_AFTER_CHECK"]
 
     # ---- step 7: verdict
     for x in r["results"]:
@@ -2599,6 +2609,7 @@ def verify(inputs, options=None, keys_override=None, rp_override=NOT_GIVEN):
     blocks = {"X_KEY_FROM_INPUT", "X_TEST_KEY", "X_TSA_NOT_VERIFIED", "X_FILE_NOT_IN_RECORD",
               "X_REMEDIATED_FILE_HASH_MISMATCH", "X_ORIGINAL_FILE_HASH_MISMATCH",
               "X_REMEDIATED_FILE_BYTES_MISMATCH", "X_ORIGINAL_FILE_BYTES_MISMATCH", "X_WEAK_KEY",
+              "X_TSA_UNVERIFIED", "X_RECORD_TOKEN_MISMATCH",
               "X_UNUSED_KEY_REJECTED", "X_RP_KEYS_FROM_INPUT"}
     if opts["key_id_agreement"] in ("require", "signature-invalid"):
         blocks |= {"X_KEY_ID_SPLIT", "X_RECEIPT_KEY_ID_NOT_SIGNER"}
@@ -2930,10 +2941,25 @@ USAGE = """usage: war_verify.py [options] FILE.json
   --criteria-limits unreadable|readable   (default unreadable)
   --criteria-noncharacters report|unreadable|readable   (default report)
   exit 0 needs: accepted as stated, --keys, no test key, no rejected key in the key file or the relying party's list,
-  tokens authenticated (--tokens pkix) when their time is used, supplied files matching, receipt.key_id ==
-  signature.key_id (unless --key-id-agreement ignore), a relying party's list given with --relying-party-keys, not
-  carried by the document; otherwise 1 with "local_blocks" listed
+  tokens authenticated (--tokens pkix) when their time is used, no supplied token found failed, untrusted, unsupported
+  or without a signer, or covering another record, supplied files matching, receipt.key_id == signature.key_id (unless --key-id-agreement ignore),
+  a relying party's list given with --relying-party-keys, not carried by the document; otherwise 1 with "local_blocks" listed
+  a defect found (2, 1) comes before a check that could not run (74, listed in "cannot_run"), and that before 0
 """
+
+
+# Local blocks that say which keys the verifier was given or what it did not check; every other one is a defect found.
+NOT_FOUND_DEFECTS = {"X_KEY_FROM_INPUT", "X_RP_KEYS_FROM_INPUT", "X_TEST_KEY", "X_TSA_NOT_VERIFIED", "X_TSA_UNVERIFIED"}
+
+
+def exit_code(rep):
+    """README "Order of the exit codes": a defect found, then a check that could not run, then the rest."""
+    if rep.get("refused"):
+        return 2
+    if rep["cannot_run"]:       # no token is evaluated then, so X_TSA_UNVERIFIED is the check that did not run
+        proven = set(rep["problem_codes"]) - set(rep["details"].get("problem_codes_not_proven", ()))
+        return 1 if proven or set(rep["local_blocks"]) - NOT_FOUND_DEFECTS else 74
+    return 0 if rep["accepted_as_stated"] and not rep["local_blocks"] else 1
 
 
 def main(argv):
@@ -3010,29 +3036,39 @@ def main(argv):
     def emit(obj):
         sys.stdout.write(json.dumps(obj, indent=1, sort_keys=True, default=str) + "\n")
 
+    unread, refused = [], []
+
+    def load(p, parse=strict_json_loads):       # every file is looked at: a refused one is not hidden by an unreadable one
+        try:
+            return parse(read_bounded(p))
+        except OSError as e:
+            unread.append("cannot read input: %s" % e)
+        except Refusal as e:
+            refused.append(e)
+
+    def key_file(data):
+        keys = strict_json_loads(data)
+        if keys is None and opts.get("rp_input") != "unknown":       # 0.8.0 read it as no file (README U7)
+            raise TypeRefusal("the --keys file holds null")
+        return keys
+
     try:
-        raw = read_bounded(path)
-        override = None
-        if keyfile:
-            override = strict_json_loads(read_bounded(keyfile))
-            if override is None and opts.get("rp_input") != "unknown":       # 0.8.0 read it as no file (README U7)
-                raise TypeRefusal("the --keys file holds null")
-        rp_override = NOT_GIVEN
-        if rpfile is not None:
-            rp_override = strict_json_loads(read_bounded(rpfile))
-        if vector_mode:
-            rep, cmp_ = run_vector_bytes(raw, opts, override, rp_override=rp_override)
-        else:
-            rep, cmp_ = run_vector(strict_json_loads(raw), opts, override, rp_override)
+        override = load(keyfile, key_file) if keyfile else None
+        rp_override = load(rpfile) if rpfile is not None else NOT_GIVEN
+        doc = load(path, bytes if vector_mode else strict_json_loads)
+        if refused:
+            raise refused[0]
+        if unread:
+            emit({"cannot_run": True, "reason": "; ".join(unread)})
+            return 74
+        run = run_vector_bytes if vector_mode else run_vector
+        rep, cmp_ = run(doc, opts, override, rp_override=rp_override)
     except CannotRun as e:
         emit({"cannot_run": True, "reason": str(e), "verifier": VERSION, "python": sys.version.split()[0]})
         return 74
     except Refusal as e:
-        emit({"refused": True, "reason": e.reason, "reason_detail": e.detail})
+        emit(dict({"refused": True, "reason": e.reason, "reason_detail": e.detail}, **({"cannot_run": unread} if unread else {})))
         return 2
-    except OSError as e:
-        emit({"cannot_run": True, "reason": "cannot read input: %s" % e})
-        return 74
     out = {"report": rep, "verifier": VERSION}
     if vector_mode:
         out["comparison"] = cmp_
@@ -3043,11 +3079,7 @@ def main(argv):
             return 74
         return 0 if cmp_["agree"] else 3
     emit(out)
-    if rep.get("refused"):
-        return 2
-    if rep.get("cannot_run"):
-        return 74
-    return 0 if rep.get("accepted_as_stated") and not rep.get("local_blocks") else 1
+    return exit_code(rep)
 
 
 if __name__ == "__main__":

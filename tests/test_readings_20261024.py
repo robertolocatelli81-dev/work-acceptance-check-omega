@@ -6,7 +6,6 @@ is seen.
 
 Oracle for RFC 8785 serialization: Node v22.23.2, JSON.stringify for numbers and strings and Array.prototype.sort for
 member names (UTF-16 code units), run once on 2026-10-24; its output is the literal below."""
-import base64
 import copy
 import hashlib
 import json

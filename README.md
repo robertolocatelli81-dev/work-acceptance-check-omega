@@ -2,7 +2,8 @@
 
 `war_verify.py` checks a work-acceptance record (Trilatic draft profile 1.4.12 at
 maximusrufus/work-acceptance-record@5f7517a, vectors 01-128, schema identifier `trilatic.acceptance-receipt/1.2`, unchanged since
-1.2.1) the way the profile README describes, and refuses anything it does not understand. Version 0.12.2 keeps a secret given by
+1.2.1) the way the profile README describes, and refuses anything it does not understand. Version 0.12.3 corrects the exit code: a forged
+time-stamp token no longer gives exit 0 (see "Version 0.12.3"). Version 0.12.2 keeps a secret given by
 mistake out of its output and changes no reading (see "Version 0.12.2"). Version 0.12.1 corrects defects of
 0.12.0 and changes no reading (see "Version 0.12.1"). Version 0.12.0 follows step 4 of 1.4.12,
 which states in the text the readings Q36-Q38 that 0.12.0 already took (Q36 on the outcome fields; the note stays) and changes no
@@ -216,6 +217,27 @@ JSON text is counted on the text before it is parsed, so a text deeper than 64 i
 (see "Version 0.12.1"); an option key that `war_verify.verify` does not know is an error (`ValueError`), and so is an option of
 `tools/score.py` (exit 2, with the reason).
 
+## Version 0.12.3 (2026-12-28): the exit code when a token is forged, or a check cannot run
+
+Three corrections of the exit code, which is this verifier's own: the profile states outcomes, and no exit code for a record. No reading of
+the profile changes, and no outcome of any vector.
+
+- **Security.** With `--keys K --tokens pkix --tsa-roots R`, versions up to 0.12.2 gave exit 0 to a record whose criteria token or
+  record token did not hold (a forged signature, another CA, any `tsa_signature` other than `verified`), and to a record whose record token covers another record. The
+  report was right (`tsa_signature` `failed` or `untrusted`, `X_TSA_UNVERIFIED`, `receipt_timestamp` `imprint_mismatch`); the exit
+  code was not. All give exit 1 now. Who is concerned: a caller that reads the exit code and not the report. A record token over
+  another record gives exit 1 without `--tokens pkix` too (`X_RECORD_TOKEN_MISMATCH`, a new extension code). What 0.12.2 did not do:
+  it never used the time of a token that did not hold (the report fell back to `committed_at`, or to `issued_utc` as the reference).
+  And exit 0 does not say that a token was supplied, in any version: the same record with its tokens taken away gives exit 0, with the
+  warning `CRITERIA_COMMITMENT_UNVERIFIED`.
+- **A defect found beside a check that cannot run.** Up to 0.12.2 the exit was 74 whatever had been found; now a defect found gives
+  exit 1, and the report still lists in `cannot_run` what was not checked (see "Order of the exit codes"). Who is concerned: a
+  caller that installs what is missing and tries again on 74, or that reads exit 1 as "every check ran".
+- With a file that is refused as a file (not JSON, not I-JSON, a `--keys` file that holds `null`) and another one that cannot be
+  read, the exit is 2 in every order (up to 0.12.2, 74 when the one that cannot be read came first), and the refusal names in
+  `cannot_run` the file that was not read. A record refused for what it holds (an unknown schema, an unknown member) beside a file
+  that cannot be read gives 74 as before: the record is not evaluated. Under `--vector` the record is not parsed as a file.
+
 ## Version 0.12.2 (2026-11-28): a secret given by mistake does not come out
 
 war-verify reads public material only (a signed record, public Ed25519 keys, TSA certificates); it reads no environment
@@ -236,7 +258,7 @@ traceback:
   repeated the byte);
 - a `--tsa-roots` file that holds a private key, PEM (any `-----BEGIN ... PRIVATE KEY-----` or
   `PRIVATE KEY BLOCK-----` block, encrypted or not) or DER (PKCS#8, encrypted PKCS#8, PKCS#1, SEC1), is refused,
-  exit 74, with any version of `cryptography` (0.12.1 read the certificates beside it and ignored the key).
+  a check that cannot run (exit 74 when no defect is found), with any version of `cryptography` (0.12.1 read the certificates beside it and ignored the key).
 
 `tests/test_secrets_20261127.py` puts a canary in each of those inputs (23 key-file shapes by four channels, four raw
 files by three, three PEM private keys as a `--tsa-roots` file and in a folder, four DER private keys as a file and
@@ -780,6 +802,12 @@ Exit 0 is stricter than "accepted as stated". It requires all of the following:
 - the key file came from `--keys`, not from the record's own `inputs.keys`;
 - the signing key is not a `status: test` key;
 - every time-stamp token whose genTime was used was authenticated with `--tokens pkix`;
+- with `--tsa-roots`, no supplied token is `failed`, `untrusted`, `unsupported` or `no_signer` (`X_TSA_UNVERIFIED`), whether its
+  genTime is used or not. A response in which the authority refused holds no token: as with no token at all, it is no local
+  block (`X_CRITERIA_TOKEN_NOT_GRANTED`, `X_RECORD_TOKEN_NOT_GRANTED` and the warnings of the profile). Without `--tsa-roots`, a
+  supplied token whose genTime is not used because it has no usable genTime (`X_GENTIME_UNUSABLE`) is no local block, also when the
+  anchors carried by the document (`inputs.tsa_roots_base64`) read it `failed`: measured, exit 0 with `tsa_signature` `failed`;
+- a supplied record token covers this record (`X_RECORD_TOKEN_MISMATCH`, `receipt_timestamp` `imprint_mismatch`);
 - supplied files match the record;
 - no key in the key file is rejected by the key rule (`X_UNUSED_KEY_REJECTED`: a bad entry that signs nothing);
 - `receipt.key_id` equals `signature.key_id` (under 1.3 a difference is already `SIGNATURE_INVALID`; under
@@ -789,7 +817,7 @@ Exit 0 is stricter than "accepted as stated". It requires all of the following:
   (`X_RP_KEYS_FROM_INPUT`), and none of its entries is defective (`X_UNUSED_KEY_REJECTED`, U9; a repeated `key_id` is no
   defect, V1).
 
-Each condition that is not met is listed in `local_blocks` and gives exit 1. The profile fields are unchanged by
+Each condition that is not met is listed in `local_blocks` and gives exit 1, or 74 as said in "Order of the exit codes". The profile fields are unchanged by
 these guards, so `--vector` scoring is the profile's. Measured on 2026-10-18 (42b4ed0): vector 01 gives exit 1 with
 `local_blocks` `X_KEY_FROM_INPUT`, `X_TEST_KEY` and `X_TSA_NOT_VERIFIED`. The live record gives exit 0 only with
 the issuer's key file of 2026-10-18 and `--tokens pkix`.
@@ -802,13 +830,35 @@ The report also says where the key came from (`details.key_source`), the signer 
 alone (version 0.3.0) supplies the anchors for `tsa_signature`; it then replaces the vector's
 `inputs.tsa_roots_base64`, with a note.
 
+### Order of the exit codes
+
 Exit 64 is a usage error. Exit 74 means a check could not run, for example `cryptography` is not importable or
-`--tsa-roots` holds no certificate. Every check that can run still runs. The report lists the others in
-`cannot_run`, sets `signature_valid` to `null` when the signature could not be checked, and never sets
-`accepted_as_stated` to true. Measured with `cryptography` made unimportable (`tests/test_cli.py`): vector 02 gives
-exit 74, `signature_valid` `null`, `accepted_as_stated` false. Dependencies: Python 3.9 or newer and
+`--tsa-roots` holds no certificate, and nothing else was found wrong. When several things hold at once, the exit code is the
+first of this list that applies (up to 0.12.2, 74 came before 1):
+
+1. **2**, a refusal: the input is outside the grammar, or one of the files is refused. The evaluation stops there, so nothing
+   else was checked.
+2. **1**, a defect found by a check that ran: a problem code, or a local block other than the five of point 4.
+3. **74**, no defect found, and a check could not run.
+4. **1**, every check ran and a condition of exit 0 is not met: a local block that says which keys were given or what was not
+   checked (`X_KEY_FROM_INPUT`, `X_RP_KEYS_FROM_INPUT`, `X_TEST_KEY`, `X_TSA_NOT_VERIFIED`, `X_TSA_UNVERIFIED`; in point 3 the
+   last says only that no token was evaluated), or an order that is `undetermined`.
+5. **0**, everything ran and nothing is wrong.
+
+One problem code is not a defect found: under `--reference-time covering-token` and `--tokens pkix`, when the roots cannot be
+read, `CRITERIA_COMMITTED_AFTER_CHECK` was read on `issued_utc` instead of the record token's genTime. If on that genTime the
+criteria come first, the code is listed in `details.problem_codes_not_proven`, and it alone gives exit 74. A file named on the
+command line that cannot be read (record, `--keys`, `--relying-party-keys`) stops the run before the evaluation: exit 74, `reason`
+names every such file, and no defect was looked for; only another file that is refused as a file (not JSON, not I-JSON) comes
+before it, with exit 2. `--vector` compares an outcome with `expected` and accepts no record: there
+74 stays before 0 and 3, because an outcome with checks missing says nothing about the vector.
+
+Every check that can run still runs. The report lists the others in `cannot_run`, under exit 1 too, sets `signature_valid` to `null` when the signature could not be checked, and never sets
+`accepted_as_stated` to true. Measured with `cryptography` made unimportable (`tests/test_cli.py`): the live
+record gives exit 74; vector 02 gives exit 1 with `CRITERIA_COMMITTED_AFTER_CHECK` (74 up to 0.12.2); both `signature_valid` `null`,
+`accepted_as_stated` false and `cannot_run` filled. Dependencies: Python 3.9 or newer and
 `cryptography`; the TSA checks need `cryptography` 40.0 or newer (`Certificate.verify_directly_issued_by`). With an
-older version they are a check that cannot run (exit 74, `tsa_signature` `not_evaluated`), not a result. Measured
+older version they are a check that cannot run (`tsa_signature` `not_evaluated`), not a result. Measured
 before this guard with 39.0.2: the chain step failed silently and 31, 32 and 34 read `untrusted` (34/37). The
 `cryptography` package is the Ed25519 arithmetic engine and the X.509 parser for the TSA checks.
 Canonicalisation and the DER, CMS and TSTInfo parsers are written here.
@@ -930,6 +980,9 @@ Only these files; their URLs and SHA-256 values are in `SOURCES.json`, or given 
 but are not kept. The 1.2.1 sources were first fetched on
 2026-10-18T06:14:50Z, the 1.3 sources at 2026-10-18T15:31Z:
 
+- for 0.12.3, on 2026-12-28 (the exit code, no reading changed): no file was added to `fonti/` or `roots/`, and `SOURCES.json` is
+  unchanged (450 rows). The profile README at 5f7517a was read again: the only exit it states is that of its own vector
+  runner (non-zero on a disagreement, as `--vector` here).
 - for 0.12.2, on 2026-11-27 (a secret given by mistake does not come out, no reading changed): no file was added to `fonti/`
   or `roots/`, and `SOURCES.json` is the file of 0.12.1 (450 rows, unchanged). The files of this repository's own 0.12.1 release
   (`war-verify-0.12.1.tar.gz` and its SHA256SUMS) were used to run the new tests on 0.12.1 (see "Tests").
@@ -2004,7 +2057,8 @@ identifier expects the outcome of 113, and the family `relying party keys 1.4.7`
 in the criteria file expects `CRITERIA_UNREADABLE`, reading Q35, and the family `1.4.8` is added; at 0.12.0 the family `1.4.11` is
 added; its 32 cases of a noncharacter in a criteria file whose hash matches expect a readable document, X4 and Q36). This verifier
 meets all 930, and so does 0.11.0: on those 32 the two differ only by the note `X_CRITERIA_NOT_I_JSON`. The deliberately lax verifier
-`tools/lax_verify.py` is the positive control: it fails 689, and wrongly reports 529 as accepted
+`tools/lax_verify.py` is the positive control: it fails 689 (45 of them because it stops
+with an exception, `lax_crashed` in `results/fuzz.json`; every family has a failure that is a verdict), and wrongly reports 529 as accepted
 as stated (679 and 519 at 0.11.0; 655 and 495 at 0.10.0; 598 and 438 at 0.9.0; 573 and 413 at 0.8.0; 556 and 411 at 0.7.0; 554 and 410 at 0.5.0; 560 and 416 before the 6 envelope expectations changed).
 
 | family | cases | lax verifier fails |
@@ -2023,7 +2077,7 @@ as stated (679 and 519 at 0.11.0; 655 and 495 at 0.10.0; 598 and 438 at 0.9.0; 5
 | `relying_party_keys`: held, not held, types, members, entries (U2-U5, U9, V1) | 29 | 24 |
 | 1.4.7: the 8 points of small order, 7 of mixed order, encodings that are not canonical and other lengths as the producer's key, with and without the list; a repeated `key_id` in every order (V1, V3, V4) | 83 | 58 |
 | 1.4.8: R of small and of mixed order, encodings that are not canonical, a control of prime order; 26 criteria documents, with the hash of the original and with their own (W1, W3-W7) | 71 | 24 |
-| 1.4.11: 8 noncharacters as bytes, escaped, in a name and 40 levels down, 7 neighbours; every kind of value at levels 64 and 65; 2^53 in three forms, the overflow and underflow edges; each with the hash of the original and with its own (X1-X4) | 124 | 42 |
+| 1.4.11: 8 noncharacters as bytes, escaped, in a name and 40 levels down, 7 neighbours; every kind of value at levels 64 and 65; 2^53 in three forms, the overflow and underflow edges; each with the hash of the original and with its own (X1-X4) | 124 | 10 |
 
 ### Composition with a counterparty acceptance (`tools/compose.py`, `results/compose.txt`)
 
@@ -2051,9 +2105,26 @@ free-form `record_id`; one time format; and a rule saying that the relying party
 
 ```
 python3 tools/fetch_sources.py                   # third-party inputs, from dated copies pinned by SHA-256 (needs network once)
-python3 -B -m unittest discover -s tests          # 484 tests
+python3 -B -m unittest discover -s tests          # 489 tests
 sh tools/run_results.sh                           # regenerates results/ (scores, fuzz, Ed25519, live record, composition)
 ```
+
+Measured on 2026-12-28 (0.12.3), with the sources checked by `tools/fetch_sources.py` (450/450): 489/489 pass on macOS (Arm) with
+Python 3.9.25, 3.10.22, 3.11.18, 3.12.16, 3.13.18 and 3.14.11, each with `cryptography` 51.0.1, on 3.9.25 and 3.14.11 with no openssl
+on the PATH too, on 3.11.18 with `cryptography` 40.0.0, and on Linux with Python 3.11.2 and `cryptography` 50.0.1. With 39.0.2 (macOS,
+3.11.18) 76 of the 489 fail by design (68 failures and 8 errors: the 72 of 0.12.2 and the 4 new tests that authenticate a token).
+Without `cryptography`, on 3.9.25 and 3.14.11, the 19 tests of the CI pass, and the command line gives exit 74 on the live record,
+1 on vector 02 and 2 on vector 21. The 5 tests of `tests/test_pairs_of_defects_20261228.py` all fail on the `war_verify.py` of 0.12.2,
+where a clean record gives exit 0 and so do the same record with a forged criteria or record token, with either from another CA,
+and with a record token that covers another record or has no usable genTime. Every vector file against 0.12.2: 3,912 runs of
+`--vector` (489 files, the defaults and the 7 profiles) give the same exit code, the same comparison and the same bytes on standard
+error; the reports differ, but for the version string, in 248 runs, by `X_RECORD_TOKEN_MISMATCH` in `extension_codes` and
+`local_blocks` alone. The same 3,912 runs without `--vector`: no exit code differs; with `cryptography` made unimportable, 1,836 go
+from 74 to 1, each with a defect in its report. `sh tools/run_results.sh`: every score, the fuzz bench (930/930) and the readings are
+the files of 0.12.2, but for the member `lax_crashed` of `results/fuzz.json` and the version in `results/selftest_pkix.json`; `results/compose.txt` is the
+same. `tools/mutate0123.py`: 60 targeted mutants of the changed lines (the two local blocks, the order of the exit codes, the code that
+is not proven, the files of the command line), 60/60 killed after a control run. The older mutant benches of the CI: 68/68, 40/40,
+32/32, 54/54, 87/87, 40/40, 81/81 and 44/44 (four patterns of `tools/mutate145.py` moved by this change: same mutants, new text).
 
 Measured on 2026-11-27 (0.12.2), with the sources fetched by `tools/fetch_sources.py`
 (450/450): 484/484 pass on Python 3.9.25 and 3.13.15 with `cryptography` 50.0.2, and on Python 3.11.2 with `cryptography`

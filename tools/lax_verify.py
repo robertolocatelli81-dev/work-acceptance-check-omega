@@ -37,12 +37,12 @@ def verify_text(text):
     r = env["receipt"]
     if r.get("schema") != "trilatic.acceptance-receipt/1.2":
         return {"refused": True, "reason": "unknown schema, canonicalization or suite"}
-    canon = json.dumps(r, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    canon = json.dumps(r, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8", "surrogatepass")
     keys = {k["key_id"]: k for k in inp["keys"]["keys"]}
     kid = env["signature"]["key_id"]
     ok = False
     try:
-        Ed25519PublicKey.from_public_bytes(base64.b64decode(keys[kid]["public_key_base64"])).verify(
+        Ed25519PublicKey.from_public_bytes(base64.b64decode(keys[kid]["public_key_base64"])).verify(   # classe-ok: C146 lax on purpose
             base64.b64decode(env["signature"]["value"]), canon)
         ok = True
     except (KeyError, InvalidSignature, ValueError, TypeError):

@@ -95,7 +95,7 @@ for name, o, n in M:
             shutil.copytree(os.path.join(REPO, x), os.path.join(d, x))
         for x in ("fonti", "roots"):
             os.symlink(os.path.join(REPO, x), os.path.join(d, x))
-        open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8").write(src.replace(o, n))
+        open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8", newline="\n").write(src.replace(o, n))
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         dead = [t for t in TESTS if subprocess.run([PY, "-B", t], cwd=d, env=env, capture_output=True).returncode != 0]
         print("KILLED " if dead else "ALIVE  ", name, [os.path.basename(t) for t in dead])

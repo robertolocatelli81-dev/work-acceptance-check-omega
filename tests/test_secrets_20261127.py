@@ -38,6 +38,7 @@ from cryptography.x509.oid import NameOID
 ROOT = _paths.ROOT
 SCRIPT = os.path.join(ROOT, "war_verify.py")
 DOC = os.path.join(ROOT, "vectors", "omega-01-required-downgraded-in-results.json")
+LIVE = os.path.join(ROOT, "fonti", "issuer_274159c", "selftest-pass.json")    # no defect: a check that cannot run is exit 74
 SEED = hashlib.sha256(b"war-verify test_secrets canary seed").digest()      # a test key, not anyone's
 PRIV = Ed25519PrivateKey.from_private_bytes(SEED)
 PUB = PRIV.public_key().public_bytes(ser.Encoding.Raw, ser.PublicFormat.Raw)
@@ -271,7 +272,7 @@ class KeyFiles(Base):
         p = self.file("raw.bin", SEED)
         r = self.run_cli(["--keys", p, DOC])
         out = json.loads(r.stdout.decode("utf-8"))
-        self.assertEqual((r.returncode, out["reason"]), (2, "JSON text is not valid UTF-8"))
+        self.assertEqual((r.returncode, out["reason"]), (2, "JSON text is not valid UTF-8"))  # classe-ok: C115 only a refusal has a reason
         self.assertNotRegex(out["reason_detail"], r"0x[0-9a-fA-F]{2}")
         self.assertRegex(out["reason_detail"], r"\Abyte at position [0-9]+ is not UTF-8\Z")
 
@@ -342,7 +343,7 @@ class TsaRoots(Base):
                         arg = os.path.dirname(p)
                     else:
                         p = arg = self.file("r.pem", data)
-                    r = self.run_cli(["--tsa-roots", arg, DOC])
+                    r = self.run_cli(["--tsa-roots", arg, LIVE])
                     cannot = json.loads(r.stdout.decode("utf-8"))["report"]["cannot_run"]
                     self.assertEqual(r.returncode, 74)
                     self.assertTrue(any("holds a private key" in c for c in cannot), cannot)
@@ -386,7 +387,7 @@ class TsaRoots(Base):
                         arg = os.path.dirname(p)
                     else:
                         p = arg = self.file("k.der", data)
-                    r = self.run_cli(["--tsa-roots", arg, DOC])
+                    r = self.run_cli(["--tsa-roots", arg, LIVE])
                     cannot = json.loads(r.stdout.decode("utf-8"))["report"]["cannot_run"]
                     self.assertEqual(r.returncode, 74)
                     self.assertTrue(any("holds a private key (DER)" in c for c in cannot), cannot)

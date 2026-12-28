@@ -2,7 +2,6 @@
 and a differential against `openssl ts -verify` where openssl is installed."""
 import base64
 import hashlib
-import json
 import os
 import shutil
 import subprocess

@@ -9,7 +9,7 @@ from cryptography.exceptions import InvalidSignature
 
 def engine(pub, msg, sig):
     try:
-        Ed25519PublicKey.from_public_bytes(pub).verify(sig, msg); return True
+        Ed25519PublicKey.from_public_bytes(pub).verify(sig, msg); return True   # classe-ok: C146 measures the bare engine
     except (InvalidSignature, ValueError):
         return False
 

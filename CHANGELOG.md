@@ -3,6 +3,34 @@
 Versions up to 0.12.0 are described in their commit messages and in the README sections named after each profile
 ("Profile 1.4.12", "Profile 1.4.11 rules", ...).
 
+## 0.12.3 (2026-12-28)
+
+The exit code of the command line changes in three cases; no reading of the profile changes, and no outcome of any vector
+(README, "Version 0.12.3" and "Order of the exit codes").
+
+- Security: `--keys K --tokens pkix --tsa-roots R` gave exit 0 to a record with a time-stamp token that did not hold (forged
+  signature, another CA, any `tsa_signature` other than `verified`; criteria token or record token), and to a record whose record token covers another record, the latter
+  without `--tokens pkix` too. The report said so (`tsa_signature`, `receipt_timestamp`), the exit code did not. **Exit 0 is
+  now 1**, with `X_TSA_UNVERIFIED` or the new `X_RECORD_TOKEN_MISMATCH` in `local_blocks`. Concerned: whoever decides on the exit
+  code of 0.12.2 or earlier. Without `--tokens pkix`, a token that fails the given `--tsa-roots` and whose time is not used is 1 too.
+  0.12.2 never used the time of such a token; and a record with no token still gives exit 0, with the warning
+  `CRITERIA_COMMITMENT_UNVERIFIED`. Without `--tsa-roots`, a token with no usable genTime is still no local block.
+- A defect found comes before a check that could not run: **exit 74 is now 1** when a problem code or a local block that is a
+  defect was found while `cryptography` or the `--tsa-roots` were missing. `cannot_run` still lists what was not checked. Exit 74 is
+  left for "nothing found wrong, something not checked". Concerned: whoever retries on 74, or reads 1 as "every check ran".
+  `--vector` is unchanged.
+- A file refused as a file (not JSON, not I-JSON, a `--keys` file that holds `null`) is no longer hidden by one that cannot be read:
+  exit 2 in every order (up to 0.12.2, 74 when the unreadable one came first), with the unreadable one in `cannot_run`. A record
+  refused for what it holds, beside a file that cannot be read, is 74 as before: the record is not evaluated.
+- `tests/test_pairs_of_defects_20261228.py`: 14 defects and 2 refusals, none, one and two at a time, with every check running,
+  without readable roots and without `cryptography`; the 27 states of the three input files. All 5 tests fail on 0.12.2.
+- `tools/fuzz.py`: the lax verifier (the positive control) stopped with an exception on every lone-surrogate case it
+  failed, so that family had no real control. It now gives a verdict there; an exception is recorded (`lax_crashed`, 45 of its
+  689 failures) and no longer satisfies the test that every family is caught. The README table said 42 for the family 1.4.11; it
+  is 10, as `results/fuzz.txt` said.
+- CI: macOS runs the oldest and the newest Python, at most five jobs at a time; macOS on Intel, Linux on Arm and Windows on Arm
+  are added, each with the oldest Python it has and the newest; Linux and Windows on x64 keep every Python from 3.9 to 3.14.
+
 ## 0.12.2 (2026-11-28)
 
 A secret given by mistake does not come out; no reading of the profile changes, and no outcome of any vector (README,

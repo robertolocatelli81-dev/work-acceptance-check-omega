@@ -58,11 +58,11 @@ M = [
  ("U7 option under a profile", 'if rpfile is not None and opts.get("rp_input") == "unknown":', 'if False:'),
  ("U7 repeated option", 'if rpfile is not None or args[0] == "":', 'if args[0] == "":'),
  ("U7 empty option", 'if rpfile is not None or args[0] == "":', 'if rpfile is not None:'),
- ("U7 --keys null kept", 'if override is None and opts.get("rp_input") != "unknown":', 'if False:'),
- ("U7 --keys null refused under 1.4.4", 'if override is None and opts.get("rp_input") != "unknown":', 'if override is None:'),
+ ("U7 --keys null kept", ' if keys is None and opts.get("rp_input") != "unknown":', ' if False:'),
+ ("U7 --keys null refused under 1.4.4", ' if keys is None and opts.get("rp_input") != "unknown":', ' if keys is None:'),
  ("U7 API override under 1.4.4", '    if rp_override is not NOT_GIVEN and opts["rp_input"] != "step12":\n        raise ValueError("a relying-party key list needs rp_input=step12")\n', ''),
- ("U7 CLI list unused in vector mode", 'rep, cmp_ = run_vector_bytes(raw, opts, override, rp_override=rp_override)', 'rep, cmp_ = run_vector_bytes(raw, opts, override)'),
- ("U7 CLI list unused in record mode", 'rep, cmp_ = run_vector(strict_json_loads(raw), opts, override, rp_override)', 'rep, cmp_ = run_vector(strict_json_loads(raw), opts, override)'),
+ ("U7 CLI list unused in vector mode", 'run(doc, opts, override, rp_override=rp_override)', 'run(doc, opts, override, rp_override=NOT_GIVEN if vector_mode else rp_override)'),
+ ("U7 CLI list unused in record mode", 'run(doc, opts, override, rp_override=rp_override)', 'run(doc, opts, override, rp_override=rp_override if vector_mode else NOT_GIVEN)'),
  # U8 where it came from
  ("U8 no block", '"X_UNUSED_KEY_REJECTED", "X_RP_KEYS_FROM_INPUT"}', '"X_UNUSED_KEY_REJECTED"}'),
  ("U8 always marked", '        if rp_override is NOT_GIVEN:\n            ext.add("X_RP_KEYS_FROM_INPUT")', '        ext.add("X_RP_KEYS_FROM_INPUT")'),
@@ -109,7 +109,7 @@ M = [
  ("P CLI --rp-repeated unknown", '"--rp-repeated": "rp_repeated", ', ''),
  ("P CLI --rp-entry-defect unknown", '"--rp-entry-defect": "rp_entry_defect", ', ''),
  ("P CLI --rp-lookup unknown", ', "--rp-lookup": "rp_lookup"', ''),
- ("P version", 'VERSION = "war_verify 0.12.2"', 'VERSION = "war_verify 0.9.0"'),
+ ("P version", 'VERSION = "war_verify 0.12.3"', 'VERSION = "war_verify 0.9.0"'),
 ]
 TESTS = ["tests/test_profile145.py", "tests/test_vectors.py", "tests/test_cli.py", "tests/test_profile147.py"]
 
@@ -121,7 +121,7 @@ def run(text):
             shutil.copytree(os.path.join(REPO, x), os.path.join(d, x))
         for x in ("fonti", "roots"):
             os.symlink(os.path.join(REPO, x), os.path.join(d, x))
-        open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8").write(text)
+        open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8", newline="\n").write(text)
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         dead = []
         for t in TESTS:                                 # stops at the first test file that fails

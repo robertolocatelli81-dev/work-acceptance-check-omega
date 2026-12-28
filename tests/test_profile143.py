@@ -2,7 +2,6 @@
 91-107). Oracle: the 6bb7d0b vectors, and generative cases near each rule's edges whose expectation is written from
 the rule's sentence (README of this project, "Profile 1.4.3 rules", S1-S8), never from running the verifier.
 Positive control: run on 0.6.0 (c51ff40), these tests fail (README, "Tests")."""
-import base64
 import copy
 import itertools
 import os

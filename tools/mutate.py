@@ -268,13 +268,13 @@ def main(argv):
         with open(bpath, encoding="utf-8") as fh:
             b = json.load(fh)
         r = evaluate(one, b["suites"], b["outcomes"])
-        with open(os.path.join(outdir, "m%04d.json" % one), "w", encoding="utf-8") as fh:
+        with open(os.path.join(outdir, "m%04d.json" % one), "w", encoding="utf-8", newline="\n") as fh:
             json.dump(r, fh)
         return 0
     src = open(SRC_PATH, encoding="utf-8").read()
     allsites = sites(ast.parse(src))
     if not os.path.exists(bpath):
-        with open(bpath, "w", encoding="utf-8") as fh:
+        with open(bpath, "w", encoding="utf-8", newline="\n") as fh:
             json.dump({"suites": suites, "outcomes": baseline(suites),
                        "source_sha256": __import__("hashlib").sha256(src.encode()).hexdigest()}, fh)
     todo = [k for k, s in enumerate(allsites) if s[2] != "<module>" and (only is None or k in only)
@@ -284,10 +284,10 @@ def main(argv):
 
     def go(k):
         try:
-            subprocess.run(["nice", "-n", "10", sys.executable, "-B", os.path.abspath(__file__), "--one", str(k),
+            subprocess.run(["nice", "-n", "10", sys.executable, "-B", os.path.abspath(__file__), "--one", str(k),   # classe-ok: C110 a Linux bench
                             "--outdir", outdir], env=env, timeout=timeout, capture_output=True)
         except subprocess.TimeoutExpired:
-            with open(os.path.join(outdir, "m%04d.json" % k), "w", encoding="utf-8") as fh:
+            with open(os.path.join(outdir, "m%04d.json" % k), "w", encoding="utf-8", newline="\n") as fh:
                 json.dump({"k": k, "killed_by": ["timeout"], "error": "timeout %ds" % timeout}, fh)
         return k
 
@@ -313,7 +313,7 @@ def main(argv):
         byfn[r["function"]] = byfn.get(r["function"], 0) + 1
     for fn, n in sorted(byfn.items(), key=lambda x: -x[1]):
         print("  survivors in %-24s %d" % (fn, n))
-    with open(os.path.join(outdir, "SUMMARY.json"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(outdir, "SUMMARY.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump({"suites": suites, "rows": rows, "missing": missing, "survivors": [r["id"] for r in surv]}, fh, indent=1)
     return 0
 

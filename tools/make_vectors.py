@@ -416,7 +416,7 @@ def write():
             text = text.replace('"verdict": "pass"', '"verdict": "fail",\n     "verdict": "pass"', 1)
         elif raw == "SURROGATE":
             text = text.replace('"finding": "Met."', '"finding": "Met.\\ud800"', 1)
-        with open(os.path.join(OUT, vname + ".json"), "w", encoding="utf-8") as fh:
+        with open(os.path.join(OUT, vname + ".json"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
     print("wrote %d vectors to %s" % (len(V), OUT))
 

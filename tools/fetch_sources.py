@@ -78,7 +78,7 @@ def download(url, attempts=3):
 
 
 def read_local(path):
-    with open(path, "rb") as fh:
+    with open(path, "rb") as fh:     # classe-ok: C117 a path of SOURCES.json under fonti/ or roots/, written by this script
         data = fh.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("more than %d bytes" % MAX_BYTES)

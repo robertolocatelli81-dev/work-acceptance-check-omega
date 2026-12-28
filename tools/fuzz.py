@@ -610,7 +610,8 @@ def run():
         for name, case, exp in fam(base):
             o, l = _ours(case), _lax(case)
             out.append({"family": fname, "case": name, "expected": exp, "ours_ok": meets(o, exp),
-                        "lax_ok": meets(l, exp), "ours": {k: o.get(k) for k in ("refused", "reason", "problem_codes",
+                        "lax_ok": meets(l, exp), "lax_crashed": bool(l.get("crashed")),
+                        "ours": {k: o.get(k) for k in ("refused", "reason", "problem_codes",
                         "warning_codes", "signature_valid", "criteria_committed_before_check")},
                         "lax_accepted_as_stated": bool(l.get("accepted_as_stated"))})
     return out
@@ -633,5 +634,5 @@ if __name__ == "__main__":
         if not r["ours_ok"]:
             print("OURS FAILS:", r["family"], "|", r["case"], "| expected", r["expected"], "| got", r["ours"])
     if len(sys.argv) > 2 and sys.argv[1] == "--json":
-        with open(sys.argv[2], "w", encoding="utf-8") as fh:
+        with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as fh:
             json.dump(rows, fh, indent=1, sort_keys=True, default=str)

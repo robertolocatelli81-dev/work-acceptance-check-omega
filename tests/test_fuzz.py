@@ -19,7 +19,7 @@ class Fuzz(unittest.TestCase):
         for fam, _ in fuzz.FAMILIES:
             rs = [r for r in self.rows if r["family"] == fam]
             self.assertTrue(rs, fam)
-            self.assertGreater(sum(not r["lax_ok"] for r in rs), 0, fam)
+            self.assertGreater(sum(not r["lax_ok"] and not r["lax_crashed"] for r in rs), 0, fam)   # a crash catches nothing
 
 
 if __name__ == "__main__":

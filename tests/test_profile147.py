@@ -15,7 +15,6 @@ import unittest
 
 import _paths  # noqa: F401
 import score
-import test_profile144 as t
 import test_profile145 as u
 import war_verify as wv
 

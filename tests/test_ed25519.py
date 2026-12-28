@@ -1,6 +1,4 @@
 """Ed25519: RFC 8032 7.1 tests 1-3, and the edge cases where the `cryptography` engine alone is too lax."""
-import base64
-import hashlib
 import unittest
 
 import _paths  # noqa: F401

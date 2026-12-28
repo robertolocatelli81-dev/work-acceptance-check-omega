@@ -1,4 +1,4 @@
-"""Exit codes, including 74 when `cryptography` cannot be imported."""
+"""Exit codes, including those given when `cryptography` cannot be imported."""
 import json
 import os
 import subprocess
@@ -59,15 +59,18 @@ class CLI(unittest.TestCase):
         self.assertEqual(run("--bogus", os.path.join(V, "01-valid.json"))[0], 64)
         self.assertEqual(run("/nonexistent.json")[0], 74)
 
-    def test_exit_74_without_cryptography_full_report(self):
-        rc, out = run(os.path.join(V, "02-criteria-committed-after-issue.json"),
-                      pre="import sys; sys.modules['cryptography'] = None")
-        self.assertEqual(rc, 74)
-        rep = json.loads(out)["report"]
-        self.assertTrue(rep["cannot_run"])
-        self.assertIsNone(rep["signature_valid"])
-        self.assertFalse(rep["accepted_as_stated"])
-        self.assertEqual(rep["problem_codes"], ["CRITERIA_COMMITTED_AFTER_CHECK"])   # the other checks still ran
+    def test_without_cryptography_full_report(self):
+        live = os.path.join(_paths.ROOT, "fonti", "issuer_274159c", "selftest-pass.json")
+        for f, want, codes in ((live, 74, []),       # nothing found, the signature not checked
+                               (os.path.join(V, "02-criteria-committed-after-issue.json"), 1,    # 74 up to 0.12.2
+                                ["CRITERIA_COMMITTED_AFTER_CHECK"])):                            # the other checks still ran
+            rc, out = run(f, pre="import sys; sys.modules['cryptography'] = None")
+            self.assertEqual(rc, want)
+            rep = json.loads(out)["report"]
+            self.assertTrue(rep["cannot_run"])
+            self.assertIsNone(rep["signature_valid"])
+            self.assertFalse(rep["accepted_as_stated"])
+            self.assertEqual(rep["problem_codes"], codes)
 
     def test_exit_74_unreadable_roots_full_report(self):
         rc, out = run("--tokens", "pkix", "--tsa-roots", "/nonexistent",
@@ -84,7 +87,7 @@ class CLI(unittest.TestCase):
     def test_refusal_report(self):
         rc, out = run(os.path.join(T, "21-unknown-schema.json"))
         rep = json.loads(out)["report"]
-        self.assertEqual(rep["reason"], "unknown schema, canonicalization or suite")
+        self.assertEqual(rep["reason"], "unknown schema, canonicalization or suite")  # classe-ok: C115 only a refusal has a reason
 
 
 if __name__ == "__main__":

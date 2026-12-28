@@ -141,7 +141,7 @@ class Vectorsc4b4bd4(unittest.TestCase):
         self.assertEqual(sum(r["fields_agree"] for r in rows), 1004)
         for f in score.vector_files(SET)[-3:-1]:
             rep = wv.run_vector_bytes(read(f), dict(P144))[0]
-            self.assertEqual((rep["reason"], rep["reason_detail"]), ("unknown member(s) in inputs", RP))
+            self.assertEqual((rep["reason"], rep["reason_detail"]), ("unknown member(s) in inputs", RP))  # classe-ok: C115 only a refusal has a reason
 
     def test_older_sets_unchanged(self):
         for which, n, fields in (("1b81ec9", 110, 1004), ("6bb7d0b", 108, 986), ("85a310d", 88, 803), ("bc5a138", 58, 537),
@@ -248,7 +248,7 @@ class Closed(unittest.TestCase):
         rep = run(i, opts)
         self.assertTrue(rep.get("refused"), rep)
         if reason is not None:
-            self.assertEqual(rep["reason"], reason)
+            self.assertEqual(rep["reason"], reason)  # classe-ok: C115 only a refusal has a reason
         if detail is not None:
             self.assertEqual(rep["detail"], detail)
         return rep
@@ -319,7 +319,7 @@ class Closed(unittest.TestCase):
                 (name in ("input", "entry") and isinstance(v, dict)) or (name == "keys" and isinstance(v, list)) or
                 (name in ("alg", "status", "key_id") and isinstance(v, str)))
             if wrong_type:                                  # step 10 "Types": the step 1 outcome
-                self.assertEqual(rep["reason"], STEP1, (name, v, rep))
+                self.assertEqual(rep["reason"], STEP1, (name, v, rep))  # classe-ok: C115 only a refusal has a reason
 
     def test_null_never_switches_the_rule_off(self):
         i = copy.deepcopy(GOOD)
@@ -446,10 +446,10 @@ class Rule(unittest.TestCase):
         self.assertEqual(rep["problem_codes"], [])
         self.assertTrue([n for n in rep["notes"] if n.startswith("inputs.relying_party_keys not used")])
         i[RP]["keys"][0]["bogus"] = 1                               # the replaced list stays closed
-        self.assertEqual(run(i, rp_override=rpdoc([entry("p", K2)]))["reason"], "unknown member(s) in relying_party_keys.keys[0]")
+        self.assertEqual(run(i, rp_override=rpdoc([entry("p", K2)]))["reason"], "unknown member(s) in relying_party_keys.keys[0]")  # classe-ok: C115 only a refusal has a reason
         j = copy.deepcopy(GOOD)
         self.assertEqual(run(j, rp_override=rpdoc([entry("a", K3)]))["problem_codes"], [X])
-        self.assertEqual(run(j, rp_override=None)["reason"], STEP1)            # null is not "no list"
+        self.assertEqual(run(j, rp_override=None)["reason"], STEP1)            # null is not "no list"  # classe-ok: C115 only a refusal has a reason
 
     def test_override_needs_the_rule(self):
         with self.assertRaises(ValueError):
@@ -464,7 +464,7 @@ class Switches(unittest.TestCase):
 
     def test_q24_bare_list(self):
         i = doc("independent", "Example Vendor", "omega-test-2", [entry("p", K2)])
-        self.assertEqual(run(i)["reason"], STEP1)
+        self.assertEqual(run(i)["reason"], STEP1)  # classe-ok: C115 only a refusal has a reason
         self.assertEqual(self.codes(i, rp_form="bare-list"), [])
         i = doc("independent", "Example Vendor", "omega-test-2", [entry("p", K3)])
         self.assertEqual(self.codes(i, rp_form="bare-list"), [X])
@@ -540,7 +540,7 @@ class Profiles(unittest.TestCase):
                 continue
             self.assertEqual(prof["rp_input"], "unknown", name)
             rep = run(GOOD, prof)
-            self.assertEqual((rep["reason"], rep["detail"]), ("unknown member(s) in inputs", RP), name)
+            self.assertEqual((rep["reason"], rep["detail"]), ("unknown member(s) in inputs", RP), name)  # classe-ok: C115 only a refusal has a reason
 
     def test_report_of_unknown_fields_is_the_0_8_0_note(self):
         rep = run(doc("independent", "Example Vendor", "omega-test-2", rpdoc([])), dict(P144, unknown_fields="report"))
@@ -694,7 +694,7 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(self.report("--rp-lookup", "both", f)[1]["report"]["problem_codes"], [])
 
     def test_version(self):
-        self.assertEqual(self.report(self.v111)[1]["verifier"], "war_verify 0.12.2")
+        self.assertEqual(self.report(self.v111)[1]["verifier"], "war_verify 0.12.3")
 
     def test_usage_text_names_every_flag(self):
         rc, out, _ = self.run_cli("--help")

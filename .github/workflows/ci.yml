@@ -10,22 +10,23 @@ defaults:
     shell: bash    # the same shell on Linux, macOS and Windows (Git Bash on Windows)
 jobs:
   tests:
-    # Every Python from the declared floor (3.9) to 3.14, on Linux, macOS and Windows, with each set of dependencies:
+    # Every Python from the declared floor (3.9) to 3.14, on Linux and Windows (macOS: `tests-macos`), with each set of dependencies:
     #   full           cryptography (the declared dependency) and the openssl command line (the optional differential of
-    #                  tests/test_tsa_pkix.py), the whole suite, 484 tests, none skipped;
-    #   no-openssl     cryptography, no openssl on the PATH: the whole suite, 484 tests, none skipped (the differential
+    #                  tests/test_tsa_pkix.py), the whole suite, 489 tests, none skipped;
+    #   no-openssl     cryptography, no openssl on the PATH: the whole suite, 489 tests, none skipped (the differential
     #                  then compares nothing, and the test still runs every case);
     #   no-cryptography the documented exit 74 path, with cryptography really absent (not masked): the tests that do not
-    #                  need it, and the command line on vectors 02 (exit 74) and 21 (exit 2, refused before any crypto).
+    #                  need it, and the command line on the live
+    #                  record (exit 74), on vector 02 (exit 1, a defect found without it) and 21 (exit 2, refused before any crypto).
     # 3.9 has no setup-python build for ubuntu-26.04 (actions/runner-images#14748): on Linux it runs on ubuntu-24.04.
     runs-on: ${{ matrix.os == 'ubuntu' && (matrix.python-version == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest') || format('{0}-latest', matrix.os) }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu, macos, windows]
+        os: [ubuntu, windows]
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
         deps: [full, no-openssl, no-cryptography]
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -34,7 +35,7 @@ jobs:
         run: python tools/fetch_sources.py
       - name: Dependency (cryptography, current release)
         if: matrix.deps != 'no-cryptography'
-        run: python -m pip install cryptography
+        run: python -m pip install ${{ matrix.os == 'macos-15-intel' && '--only-binary=:all:' || '' }} cryptography
       - name: "full: openssl is on the PATH the tests use (shutil.which)"
         if: matrix.deps == 'full'
         run: |
@@ -47,14 +48,14 @@ jobs:
           if command -v cygpath > /dev/null; then d=$(cygpath -u "$d"); fi      # Git Bash on Windows reads POSIX paths
           echo "WAR_PATH=$d" >> "$GITHUB_ENV"
           PATH="$d" python -c "import shutil, sys; p = shutil.which('openssl'); print('openssl:', p); sys.exit(1 if p else 0)"
-      - name: "The whole suite (484 tests, none skipped)"
+      - name: "The whole suite (489 tests, none skipped)"
         if: matrix.deps != 'no-cryptography'
         run: |
           set -e
           set +e; out=$(PATH="${WAR_PATH:-$PATH}" python -B -m unittest discover -s tests 2>&1); rc=$?; set -e   # PATH for python only
           [ $rc = 0 ] || { echo "$out" | tail -80; exit 1; }
           echo "$out" | tail -3
-          grep -Eq "^Ran 484 tests in [0-9.]+s" <<<"$out" || { echo "::error::discovery did not run 484 tests"; exit 1; }
+          grep -Eq "^Ran 489 tests in [0-9.]+s" <<<"$out" || { echo "::error::discovery did not run 489 tests"; exit 1; }
           [ "$(echo "$out" | tail -1 | tr -d '\r')" = "OK" ] || { echo "::error::the summary line is not a plain OK (a skip?)"; exit 1; }
       - name: "no-cryptography: the module is absent, and the tests that do not need it pass"
         if: matrix.deps == 'no-cryptography'
@@ -62,21 +63,54 @@ jobs:
           set -e
           python -c "import importlib.util, sys; sys.exit(1 if importlib.util.find_spec('cryptography') else 0)"
           cd tests
-          set +e; out=$(python -B -m unittest test_release_0121 test_cli.CLI.test_exit_74_without_cryptography_full_report test_cli.CLI.test_refused_before_crypto_needs_no_crypto test_cli.CLI.test_refusal_report 2>&1); rc=$?; set -e
+          set +e; out=$(python -B -m unittest test_release_0121 test_cli.CLI.test_without_cryptography_full_report test_cli.CLI.test_refused_before_crypto_needs_no_crypto test_cli.CLI.test_refusal_report 2>&1); rc=$?; set -e   # classe-ok: C78 the tests of the exit codes without cryptography; test_jcs_json and test_status_info pass without it too and run in the other cells
           [ $rc = 0 ] || { echo "$out" | tail -60; exit 1; }
           echo "$out" | tail -3
           grep -Eq "^Ran 19 tests in [0-9.]+s" <<<"$out" || { echo "::error::expected 19 tests"; exit 1; }
           [ "$(echo "$out" | tail -1 | tr -d '\r')" = "OK" ] || { echo "::error::not a plain OK (a skip?)"; exit 1; }
-      - name: "no-cryptography: the command line gives exit 74 on vector 02 and exit 2 on vector 21"
+      - name: "no-cryptography: exit 74 on the live record, 1 on vector 02 (a defect found without it), 2 on vector 21"
         if: matrix.deps == 'no-cryptography'
         run: |
           set +e
-          python -B war_verify.py fonti/upstream_f7d8984/vectors/02-criteria-committed-after-issue.json > out74.json; a=$?
-          python -B war_verify.py fonti/tetsurohhori_4f6cf49/21-unknown-schema.json > out2.json; b=$?
+          python -B war_verify.py fonti/issuer_274159c/selftest-pass.json > out74.json; a=$?
+          python -B war_verify.py fonti/upstream_f7d8984/vectors/02-criteria-committed-after-issue.json > out1.json; b=$?
+          python -B war_verify.py fonti/tetsurohhori_4f6cf49/21-unknown-schema.json > out2.json; c=$?
           set -e
-          echo "exit $a and $b"
-          [ "$a" = 74 ] && [ "$b" = 2 ] || { cat out74.json out2.json; exit 1; }
-          python -c "import json; r = json.load(open('out74.json', encoding='utf-8'))['report']; assert r['cannot_run'] and r['signature_valid'] is None, r"
+          echo "exit $a, $b and $c"
+          [ "$a" = 74 ] && [ "$b" = 1 ] && [ "$c" = 2 ] || { cat out74.json out1.json out2.json; exit 1; }
+          python -c "
+          import json
+          for f, codes in (('out74.json', []), ('out1.json', ['CRITERIA_COMMITTED_AFTER_CHECK'])):
+              r = json.load(open(f, encoding='utf-8'))['report']
+              assert r['cannot_run'] and r['signature_valid'] is None and r['problem_codes'] == codes, r"
+  tests-macos:
+    # the steps of `tests` on macOS, 8 jobs, at most 5 at a time (the macOS jobs GitHub runs together for an account): the
+    # oldest and the newest Python. On Intel the newest cryptography with a wheel for it: 48.0.1 on Python 3.9 and on 3.14
+    # (read on PyPI on 2026-12-28; later releases have no wheel for macOS on x86_64).
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        os: [macos-latest]
+        python-version: ["3.9", "3.14"]
+        deps: [full, no-openssl, no-cryptography]
+        include:
+          - {os: macos-15-intel, python-version: "3.9", deps: full}
+          - {os: macos-15-intel, python-version: "3.14", deps: full}
+    steps: *test-steps
+  tests-arm:
+    # the steps of `tests` on ARM: the oldest Python that setup-python has there (3.9 on Linux, 3.11 on Windows) and the newest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04-arm, python-version: "3.9", deps: full}
+          - {os: ubuntu-24.04-arm, python-version: "3.14", deps: full}
+          - {os: windows-11-arm, python-version: "3.11", deps: full}
+          - {os: windows-11-arm, python-version: "3.14", deps: full}
+    steps: *test-steps
   live-sources:
     # Informative: the live URLs of SOURCES.json against the pinned bytes. A drift (exit 3) or a live URL that cannot
     # be downloaded (exit 4) is a warning, as the suite uses the dated copies only; any other exit is the tool failing,
@@ -107,17 +141,17 @@ jobs:
           python-version: "3.11"
       - name: Third-party inputs
         run: python tools/fetch_sources.py
-      # 0.12.2, measured locally on 2026-11-27 (Python 3.11.2): 40.0.0 484/484; 39.0.2 64 failures + 8 errors
-      # = 72 of 484 (the 13 tests of test_secrets_20261127 pass on both).
-      - name: "cryptography 40.0.0: 484/484 pass (README)"
+      # 0.12.3, measured on 2026-12-28 (macOS, Python 3.11.18): 40.0.0 489/489; 39.0.2 68 failures + 8 errors = 76 of 489
+      # (the 72 of 0.12.2 and the 4 tests of test_pairs_of_defects_20261228 that authenticate a token).
+      - name: "cryptography 40.0.0: 489/489 pass (README)"
         run: |
           set -e
           python -m pip install "cryptography==40.0.0"
           set +e; out=$(python -B -m unittest discover -s tests 2>&1); rc=$?; set -e
           [ $rc = 0 ] || { echo "$out" | tail -60; exit 1; }
-          grep -Eq "^Ran 484 tests in [0-9.]+s" <<<"$out" || { echo "::error::did not run 484 tests"; exit 1; }
+          grep -Eq "^Ran 489 tests in [0-9.]+s" <<<"$out" || { echo "::error::did not run 489 tests"; exit 1; }
           [ "$(echo "$out" | tail -1)" = "OK" ] || { echo "::error::the summary line is not a plain OK (a skip?)"; exit 1; }
-      - name: "cryptography 39.0.2: 72 of 484 fail by design, 412 pass (README); any other count, or a skip, is red"
+      - name: "cryptography 39.0.2: 76 of 489 fail by design, 413 pass (README); any other count, or a skip, is red"
         run: |
           set -e
           python -m pip install "cryptography==39.0.2"
@@ -125,12 +159,12 @@ jobs:
           echo "$out" | tail -3
           n=$(echo "$out" | sed -n 's/^Ran \([0-9]*\) test.*/\1/p')
           fl=$(echo "$out" | sed -n 's/^FAILED (.*failures=\([0-9]*\).*/\1/p'); er=$(echo "$out" | sed -n 's/^FAILED (.*errors=\([0-9]*\).*/\1/p')
-          bad=$(( ${fl:-0} + ${er:-0} ))   # unittest splits the 72 into failures and errors
+          bad=$(( ${fl:-0} + ${er:-0} ))   # unittest splits the 76 into failures and errors
           echo "ran $n, exit $rc, failures ${fl:-0} + errors ${er:-0} = $bad"
           case "$(echo "$out" | tail -1)" in *skipped=*) echo "::error::a test was skipped"; exit 1;; esac
-          [ "$n" = 484 ] && [ "$rc" = 1 ] && [ "$bad" = 72 ] || { echo "::error::expected 484 run and 72 not passing"; exit 1; }
+          [ "$n" = 489 ] && [ "$rc" = 1 ] && [ "$bad" = 76 ] || { echo "::error::expected 489 run and 76 not passing"; exit 1; }
   mutants:
-    # the targeted mutants of the README: about 14 minutes, so a job of its own (Linux: the scripts link the
+    # the targeted mutants of the README: about 14 minutes at 0.12.2, before the bench of 0.12.3, so a job of its own (Linux: the scripts link the
     # unmutated files into each copy with os.symlink)
     runs-on: ubuntu-latest
     steps:
@@ -190,3 +224,9 @@ jobs:
           out=$(python -B tools/mutate1411.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
           echo "$out" | tail -5
           grep -qx "killed 44/44" <<<"$out" || { echo "::error::expected the line 'killed 44/44'"; exit 1; }
+      - name: "60 targeted mutants of the 0.12.3 lines (the exit code), after a control run of the unmutated copy (README)"
+        run: |
+          set -e
+          out=$(python -B tools/mutate0123.py "$(python -c 'import sys; print(sys.executable)')" 2>&1) || { echo "$out" | tail -40; exit 1; }
+          echo "$out" | tail -5
+          grep -qx "killed 60/60" <<<"$out" || { echo "::error::expected the line 'killed 60/60'"; exit 1; }

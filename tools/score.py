@@ -167,6 +167,6 @@ if __name__ == "__main__":
     fa = sum(r["fields_agree"] for r in rows); ft = sum(r["fields"] for r in rows)
     print("TOTAL set %s: documents %d/%d agree; fields %d/%d; options %s" % (which, a, n, fa, ft, opts or "defaults"))
     if out:
-        with open(out, "w", encoding="utf-8") as fh:
+        with open(out, "w", encoding="utf-8", newline="\n") as fh:
             json.dump({"set": which, "options": opts, "rows": rows, "agree": a, "total": n, "fields_agree": fa,
                        "fields": ft}, fh, indent=1, sort_keys=True, default=str)

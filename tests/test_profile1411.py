@@ -3,7 +3,6 @@ hand-written labels of the tables below, the 66 noncharacters as Unicode 23.7 li
 verifier's test), and the sentences of the profile (README of this project, "Profile 1.4.11 rules", X1-X7); never the verifier's
 own output. Positive control: run on 0.11.0 (7d9f528) the tests of X4 and X7 fail (README, "Tests"); the tests of X1-X3 and X5
 pin what 0.11.0 already gave, and serve as regression tests for 119-126 and their edges."""
-import base64
 import copy
 import json
 import os
@@ -615,7 +614,7 @@ class Profiles(unittest.TestCase):
         self.assertEqual((wv.DEFAULT_OPTIONS["criteria_limits"], wv.DEFAULT_OPTIONS["rp_point"]), ("unreadable", "step12"))
 
     def test_version(self):
-        self.assertEqual(wv.VERSION, "war_verify 0.12.2")
+        self.assertEqual(wv.VERSION, "war_verify 0.12.3")
         self.assertIn("draft profile 1.4.11", wv.__doc__.splitlines()[0])
 
 

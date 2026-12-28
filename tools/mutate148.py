@@ -102,7 +102,7 @@ M = [
  ("usage line of --criteria-shape", '  --criteria-shape typed|absent       (default typed)\n', ''),
  ("usage line of --criteria-types", '  --criteria-types read|known         (default read)\n', ''),
  ("usage line of --criteria-limits", '  --criteria-limits unreadable|readable   (default unreadable)\n', ''),
- ("the version", 'VERSION = "war_verify 0.12.2"', 'VERSION = "war_verify 0.11.0"'),
+ ("the version", 'VERSION = "war_verify 0.12.3"', 'VERSION = "war_verify 0.11.0"'),
  ("B5 the note says derived again", '"rule of step 2 and establishes no producer (profile 1.4.7 step 12, "', '"rule of step 2 and establishes no producer: derived self-checked (profile 1.4.7 step 12, "'),
 ]
 TESTS = ["tests/test_profile148.py", "tests/test_profile145.py", "tests/test_cli.py"]
@@ -115,7 +115,7 @@ def run(text):
             shutil.copytree(os.path.join(REPO, x), os.path.join(d, x))
         for x in ("fonti", "roots"):
             os.symlink(os.path.join(REPO, x), os.path.join(d, x))
-        open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8").write(text)
+        open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8", newline="\n").write(text)
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         dead = []
         for t in TESTS:                                 # stops at the first test file that fails

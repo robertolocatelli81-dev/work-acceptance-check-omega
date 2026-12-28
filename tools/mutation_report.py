@@ -75,7 +75,7 @@ def main(a_dir, b_dir, c_dir, out):
            "killed_by_exception_first": sum(1 for r in rows.values() if r["killed_by"] and r["killed_by"][0].startswith("exception")),
            "new_vector_kills_stage1_survivors": kills, "final_survivors": surv,
            "our_verifier_agrees_on_new_vectors": sum(good), "new_vectors": len(good)}
-    with open(out, "w", encoding="utf-8") as fh:
+    with open(out, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(res, fh, indent=1, sort_keys=True)
     print(json.dumps(res["survivors_after"]), "of", total, "| timeouts", res["killed_by_timeout"],
           "| exceptions", res["killed_by_exception_first"])

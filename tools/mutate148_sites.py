@@ -20,7 +20,7 @@ def run(text):
             shutil.copytree(os.path.join(REPO, x), os.path.join(d, x))
         for x in ("fonti", "roots"):
             os.symlink(os.path.join(REPO, x), os.path.join(d, x))
-        open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8").write(text)
+        open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8", newline="\n").write(text)
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         for t in TESTS:                                 # stops at the first test file that fails
             if subprocess.run([PY, "-B", t, "-f"], cwd=d, env=env, capture_output=True).returncode != 0:
@@ -30,7 +30,7 @@ def run(text):
         shutil.rmtree(d)
 
 
-diff = subprocess.run(["diff", "--unchanged-line-format=", "--old-line-format=", "--new-line-format=%dn\n", OLD, os.path.join(REPO, "war_verify.py")],
+diff = subprocess.run(["diff", "--unchanged-line-format=", "--old-line-format=", "--new-line-format=%dn\n", OLD, os.path.join(REPO, "war_verify.py")],   # classe-ok: C110 a Linux bench
                       capture_output=True, text=True).stdout
 lines = {int(x) for x in diff.split()}
 sites = [(k, s) for k, s in enumerate(mutate.sites(ast.parse(src))) if s[1] in lines and s[2] != "<module>"]

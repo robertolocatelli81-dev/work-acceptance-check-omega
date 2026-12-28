@@ -3,7 +3,6 @@ name and public key, RFC 5280 6.1.1, not by certificate bytes)". This verifier w
 anchors among the issuer candidates and stops at the first anchor: a cross-signed copy of the anchor inside the token
 reaches it, and a certificate with the anchor's name but another key does not. Vectors 48 and 49 of d79a737 (EKU and
 CA-flag rules), fetched by SHA-256 into fonti/upstream_d79a737/."""
-import copy
 import os
 import unittest
 
@@ -33,7 +32,7 @@ def same_name_cert(subject_cert, key_public, issuer):
 
 class AnchorByNameAndKey(n14.Base):
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls):  # classe-ok: C120 the suite needs cryptography (README)
         n14.Base.setUpClass()
         cls.root_b = tp.make_ca("war-verify TEST root B (nemesis 141b)")
         # the anchor's name and key, cross-signed by root B (other bytes, other issuer)

@@ -12,7 +12,6 @@ imprint_mismatch); 0.4.1 refused the response; 0.5.0 reads the probe's layout (o
 vectors 50 and 51) and the outcome is again the mismatch, and still refuses the layout with the values as direct
 members (not UTF8Strings), which no vector fixes."""
 import base64
-import json
 import os
 import unittest
 

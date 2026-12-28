@@ -690,7 +690,7 @@ class RootsTypesBeforePkix(unittest.TestCase):
                 p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, env=env)
                 self.assertEqual(p.returncode, want_rc, (roots, p.stdout[-300:], p.stderr[-300:]))
                 if want_rc == 2:
-                    self.assertEqual(json.loads(p.stdout)["report"]["reason"], STEP1)
+                    self.assertEqual(json.loads(p.stdout)["report"]["reason"], STEP1)  # classe-ok: C115 only a refusal has a reason
 
 
 NONCANON_EDITS = (lambda v: v[:4] + " " + v[4:], lambda v: v + "A", lambda v: v[:-1] + "!")   # always non-canonical

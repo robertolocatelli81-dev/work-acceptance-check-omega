@@ -4,7 +4,7 @@ import sys, os, json, copy, base64, hashlib, subprocess, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 D, FONTI = sys.argv[1], sys.argv[2]
 sys.path.insert(0, D); import war_verify as wv
-from _nemesis_forge import *
+from _nemesis_forge import Key, b64, build, integer, oid, seq, tlv, tsr, tst
 V01 = os.path.join(FONTI, "upstream_f7d8984/vectors/01-valid.json")
 k = Key(7, "ck")
 def base():
@@ -20,7 +20,7 @@ def run(x, opts=None, keys=None):
 def cli(args, doc=None):
     with tempfile.TemporaryDirectory() as t:
         f = os.path.join(t, "in.json")
-        if doc is not None: json.dump(doc, open(f, "w", encoding="utf-8"))
+        if doc is not None: json.dump(doc, open(f, "w", encoding="utf-8", newline="\n"))
         # adapted by the author: "-I" -> "-B" with PYTHONPATH removed ("-I" hides a user-site cryptography)
         env = dict(os.environ); env.pop("PYTHONPATH", None)
         p = subprocess.run([sys.executable, "-B", os.path.join(D, "war_verify.py")] + [a if a != "@" else f for a in args],

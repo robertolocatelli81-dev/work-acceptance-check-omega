@@ -278,9 +278,9 @@ class ClosedByConstruction(unittest.TestCase):
 
     def test_wrong_types_stay_step1(self):
         for v in (None, 0, 1, True, False, "", "x", [], [{}]):
-            self.assertEqual(self.refused(lambda p: p.__setitem__("producer", v))["reason"], STEP1, v)
+            self.assertEqual(self.refused(lambda p: p.__setitem__("producer", v))["reason"], STEP1, v)  # classe-ok: C115 only a refusal has a reason
         for v in (0, 1, True, False, [], {}, ["k"]):
-            self.assertEqual(self.refused(lambda p: p.__setitem__("producer", {"key_id": v}))["reason"], STEP1, v)
+            self.assertEqual(self.refused(lambda p: p.__setitem__("producer", {"key_id": v}))["reason"], STEP1, v)  # classe-ok: C115 only a refusal has a reason
 
     def test_checker_stays_required(self):
         self.refused(lambda p: p.pop("checker"))
@@ -328,7 +328,7 @@ class Q19Alternatives(unittest.TestCase):
                 b = run(i, {"name_type": "refuse"})
                 self.assertEqual(bool(b.get("refused")), not (v is None or isinstance(v, str)), (role, v))
                 if b.get("refused"):
-                    self.assertEqual(b["reason"], STEP1, (role, v))
+                    self.assertEqual(b["reason"], STEP1, (role, v))  # classe-ok: C115 only a refusal has a reason
 
     def test_vector_77_is_refused_under_both(self):
         f = [x for x in score.vector_files() if os.path.basename(x).startswith("77-")][0]
