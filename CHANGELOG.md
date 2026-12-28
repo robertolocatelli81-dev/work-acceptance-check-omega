@@ -30,6 +30,7 @@ The exit code of the command line changes in three cases; no reading of the prof
   is 10, as `results/fuzz.txt` said.
 - CI: macOS on Intel, Linux on Arm and Windows on Arm are added, each with the oldest Python it has and the newest; at most five
   macOS (Arm) jobs at a time. The CI runs every week too, and Dependabot proposes the new releases of the actions.
+  The third-party inputs are downloaded once per run and kept in the Actions cache; every job still checks each SHA-256.
 
 ## 0.12.2 (2026-11-28)
 
