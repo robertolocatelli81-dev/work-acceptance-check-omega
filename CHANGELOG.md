@@ -3,7 +3,7 @@
 Versions up to 0.12.0 are described in their commit messages and in the README sections named after each profile
 ("Profile 1.4.12", "Profile 1.4.11 rules", ...).
 
-## 0.12.3 (2026-12-28)
+## 0.12.3 (2026-12-29)
 
 The exit code of the command line changes in three cases; no reading of the profile changes, and no outcome of any vector
 (README, "Version 0.12.3" and "Order of the exit codes").
@@ -30,7 +30,8 @@ The exit code of the command line changes in three cases; no reading of the prof
   is 10, as `results/fuzz.txt` said.
 - CI: macOS on Intel, Linux on Arm and Windows on Arm are added, each with the oldest Python it has and the newest; at most five
   macOS (Arm) jobs at a time. The CI runs every week too, and Dependabot proposes the new releases of the actions.
-  The third-party inputs are downloaded once per run and kept in the Actions cache; every job still checks each SHA-256.
+  The third-party inputs are downloaded by one job, `sources`, and kept in the Actions cache under the hash of `SOURCES.json`: a
+  later run downloads only what is not there. Every job that uses them still checks each SHA-256.
 
 ## 0.12.2 (2026-11-28)
 

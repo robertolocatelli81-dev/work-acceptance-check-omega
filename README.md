@@ -217,7 +217,7 @@ JSON text is counted on the text before it is parsed, so a text deeper than 64 i
 (see "Version 0.12.1"); an option key that `war_verify.verify` does not know is an error (`ValueError`), and so is an option of
 `tools/score.py` (exit 2, with the reason).
 
-## Version 0.12.3 (2026-12-28): the exit code when a token is forged, or a check cannot run
+## Version 0.12.3 (2026-12-29): the exit code when a token is forged, or a check cannot run
 
 Three corrections of the exit code, which is this verifier's own: the profile states outcomes, and no exit code for a record. No reading of
 the profile changes, and no outcome of any vector.

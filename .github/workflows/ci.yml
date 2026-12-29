@@ -12,8 +12,10 @@ defaults:
     shell: bash    # the same shell on Linux, macOS and Windows (Git Bash on Windows)
 jobs:
   sources:
-    # The third-party inputs are downloaded once and kept in the Actions cache, which is not public as an artifact would be: 60 jobs
-    # that each asked for 450 files got HTTP 503 from raw.githubusercontent.com (2026-12-28). Every job still checks each sha256.
+    # The third-party inputs are downloaded once and kept in the Actions cache, which has no public download as an artifact has. When
+    # each of 62 jobs downloaded them itself (447 of the 450 from raw.githubusercontent.com), two jobs of run 52358152153 got HTTP 503
+    # from it (2026-12-28).
+    # Every job that uses the files still checks each sha256.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
