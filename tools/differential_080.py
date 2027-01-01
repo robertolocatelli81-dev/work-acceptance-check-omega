@@ -5,6 +5,9 @@ the whole report except its member `options`, which names the new switches.
 Usage: python3 -B tools/differential_080.py . DIR080 [control]   (DIR080: an archive of ce8de8c). With `control`, the
 positive control: 0.9.0 with its defaults instead of --profile 1.4.4, so the bench must report differences."""
 import sys, os, json, glob, copy, importlib.util, itertools
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 repo, d080 = sys.argv[1], sys.argv[2]
 sys.path.insert(0, os.path.join(repo, "tools")); sys.path.insert(0, os.path.join(repo, "tests")); sys.path.insert(0, repo)
 import war_verify as w9, fuzz

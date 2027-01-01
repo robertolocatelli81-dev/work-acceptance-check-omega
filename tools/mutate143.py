@@ -3,6 +3,9 @@ make at least one test fail. The unmutated copy is run first through the same dr
 usage: python3 -B tools/mutate143.py PYTHON   (an interpreter with cryptography >= 40)"""
 import os, shutil, subprocess, sys, tempfile
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 PY = sys.argv[1]
 src = open(os.path.join(REPO, "war_verify.py"), encoding="utf-8").read()
 M = [
@@ -57,6 +60,7 @@ def run(text):
             shutil.copytree(os.path.join(REPO, x), os.path.join(d, x))
         for x in ("fonti", "roots"):
             os.symlink(os.path.join(REPO, x), os.path.join(d, x))
+        shutil.copy(os.path.join(REPO, "nucleo_arguments.py"), d)
         open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8", newline="\n").write(text)
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         return [t for t in TESTS if subprocess.run([PY, "-B", t], cwd=d, env=env, capture_output=True).returncode != 0]

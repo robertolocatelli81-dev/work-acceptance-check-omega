@@ -175,5 +175,5 @@
   "verdict_stated": "pass",
   "warning_codes": []
  },
- "verifier": "war_verify 0.12.3"
+ "verifier": "war_verify 0.12.4"
 }

@@ -4,6 +4,9 @@ usage: python3 -B tools/mutate145.py PYTHON [I/N]   (an interpreter with cryptog
 from the Ith, counted from 0, so that N processes share the list: the totals are then the sum of their lines)"""
 import os, shutil, subprocess, sys, tempfile
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 PY = sys.argv[1]
 src = open(os.path.join(REPO, "war_verify.py"), encoding="utf-8").read()
 APPLIES = 'if r["independence"] != "independent" or pk is None or opts["independence_rule"] != "derived":'
@@ -109,7 +112,7 @@ M = [
  ("P CLI --rp-repeated unknown", '"--rp-repeated": "rp_repeated", ', ''),
  ("P CLI --rp-entry-defect unknown", '"--rp-entry-defect": "rp_entry_defect", ', ''),
  ("P CLI --rp-lookup unknown", ', "--rp-lookup": "rp_lookup"', ''),
- ("P version", 'VERSION = "war_verify 0.12.3"', 'VERSION = "war_verify 0.9.0"'),
+ ("P version", 'VERSION = "war_verify 0.12.4"', 'VERSION = "war_verify 0.9.0"'),
 ]
 TESTS = ["tests/test_profile145.py", "tests/test_vectors.py", "tests/test_cli.py", "tests/test_profile147.py"]
 
@@ -121,6 +124,7 @@ def run(text):
             shutil.copytree(os.path.join(REPO, x), os.path.join(d, x))
         for x in ("fonti", "roots"):
             os.symlink(os.path.join(REPO, x), os.path.join(d, x))
+        shutil.copy(os.path.join(REPO, "nucleo_arguments.py"), d)
         open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8", newline="\n").write(text)
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         dead = []

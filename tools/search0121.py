@@ -167,6 +167,8 @@ def search_argv():
 
 
 if __name__ == "__main__":
+    from _args import no_private_key
+    no_private_key()
     modes = {"verify": search_verify, "inputs": search_inputs, "argv": search_argv}
     if len(sys.argv) != 2 or sys.argv[1] not in modes:
         print(__doc__)

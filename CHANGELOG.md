@@ -3,6 +3,20 @@
 Versions up to 0.12.0 are described in their commit messages and in the README sections named after each profile
 ("Profile 1.4.12", "Profile 1.4.11 rules", ...).
 
+## 0.12.4 (2027-01-01)
+
+- Security: a private key given to `war_verify.py` by mistake as an argument, in the place of a file or of an option's value, was repeated in
+  the error (`cannot read input: ...`, `bad value ...`), so on the screen and in the log of a CI; 0.12.3 has the defect. Now it is a
+  usage error, exit 64, nothing is read and the key is not repeated. **In the place of a file the exit was 74, or 1 or 2 for another defect
+  found, and is now 64.** The form of a key: a PEM, 43 or more hexadecimal or base64 digits, a list of 31 or more bytes, a secret seed of
+  Stellar; what is not recognised is in the README. A name with that form that is not there is refused too; for a file write `./` before it.
+- The same for the programs of `tools/` that read arguments (exit 2).
+- The rule is `nucleo_arguments.py`, a new file beside `war_verify.py`: copy both. Without it `war_verify.py` runs as before, with a
+  warning on standard error.
+- No reading of the profile changes, and no outcome of any vector.
+- CI: on macOS on Arm Python 3.9 and 3.14, each set of dependencies at least once, no longer the versions between them; the author runs those on a
+  Mac before a release. Linux, Windows and macOS on Intel are unchanged.
+
 ## 0.12.3 (2026-12-29)
 
 The exit code of the command line changes in three cases; no reading of the profile changes, and no outcome of any vector

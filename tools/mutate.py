@@ -319,4 +319,6 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    from _args import no_private_key
+    no_private_key()
     sys.exit(main(sys.argv))

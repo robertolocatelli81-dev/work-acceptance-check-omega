@@ -148,6 +148,8 @@ def parse_args(args):
 
 
 if __name__ == "__main__":
+    from _args import no_private_key
+    no_private_key()
     try:
         out, which, opts = parse_args(sys.argv[1:])
     except ValueError as e:

@@ -7,6 +7,9 @@ its member `options`, which names the new switch.
 Usage: python3 -B tools/differential_0110.py . DIR0110 [control]   (DIR0110: an archive of 7d9f528).
 `control`: the positive control, 0.12.0 with its defaults instead of --profile 1.4.8, so the bench must report differences."""
 import sys, os, json, glob, copy, importlib.util, itertools, random
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 repo, d0110 = sys.argv[1], sys.argv[2]
 sys.path.insert(0, os.path.join(repo, "tools")); sys.path.insert(0, os.path.join(repo, "tests")); sys.path.insert(0, repo)
 import war_verify as w12, fuzz

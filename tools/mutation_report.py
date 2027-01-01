@@ -88,4 +88,6 @@ def main(a_dir, b_dir, c_dir, out):
 
 
 if __name__ == "__main__":
+    from _args import no_private_key
+    no_private_key()
     main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])

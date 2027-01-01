@@ -6,6 +6,9 @@ and reason, tsa_signature, files and the extension codes, all of them: X_NAME_NO
 Usage: python3 -B tools/differential_070.py . DIR070 [control]   (DIR070: a checkout of 349a041). With `control`, the
 positive control: the current version with its defaults instead of --profile 1.4.3, so the bench must report differences."""
 import sys, os, json, glob, copy, importlib.util, itertools
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 repo, d070 = sys.argv[1], sys.argv[2]
 sys.path.insert(0, os.path.join(repo, "tools")); sys.path.insert(0, os.path.join(repo, "tests")); sys.path.insert(0, repo)
 import war_verify as w8, fuzz, build

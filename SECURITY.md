@@ -17,6 +17,7 @@ Supported versions: the latest release (see `CHANGELOG.md`) and the latest commi
 
 Platforms the CI tests (`.github/workflows/ci.yml`, run on every push), each with the openssl command line, without it, and
 without `cryptography`: Linux (`ubuntu-latest`; `ubuntu-24.04` for Python 3.9, which has no build for `ubuntu-26.04`),
-Windows (`windows-latest`) and macOS on Arm (`macos-latest`) with Python 3.9 to 3.14; and macOS on
+and Windows (`windows-latest`) with Python 3.9 to 3.14; macOS on Arm (`macos-latest`) with 3.9 without the openssl command line and
+with 3.14 with it and without `cryptography` (the author runs 3.9 to 3.14 on a Mac before a release); and macOS on
 Intel (`macos-15-intel`) with Python 3.9 and 3.14, Linux on Arm (`ubuntu-24.04-arm`) with Python 3.9 and 3.14 and Windows on
 Arm (`windows-11-arm`) with Python 3.11 and 3.14, these three with the openssl command line only. Other systems are not tested.

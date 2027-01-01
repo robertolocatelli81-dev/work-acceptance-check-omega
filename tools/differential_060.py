@@ -4,6 +4,9 @@ profile fields, refusal and reason, tsa_signature, files and the extension codes
 X_KEY_ID_EMPTY and X_DIGEST_MALFORMED, left out; under --profile 1.4.2 neither can arise: both inputs are refused).
 Usage: python3 -B tools/differential_060.py . DIR060   (DIR060: a checkout of c51ff40)"""
 import sys, os, json, glob, copy, importlib.util
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 repo, d060 = sys.argv[1], sys.argv[2]
 sys.path.insert(0, os.path.join(repo, "tools")); sys.path.insert(0, repo)
 import war_verify as w7, fuzz, build

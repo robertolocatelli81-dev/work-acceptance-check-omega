@@ -618,6 +618,8 @@ def run():
 
 
 if __name__ == "__main__":
+    from _args import no_private_key
+    no_private_key()
     rows = run()
     fams = []
     for fname, _ in FAMILIES:

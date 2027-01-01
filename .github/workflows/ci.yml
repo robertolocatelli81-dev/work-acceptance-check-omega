@@ -33,10 +33,10 @@ jobs:
         run: python tools/fetch_sources.py || { sleep 60; python tools/fetch_sources.py; }
   tests:
     needs: sources
-    # Every Python from the declared floor (3.9) to 3.14, on Linux and Windows (macOS: `tests-macos`, the same), with each set of dependencies:
+    # Every Python from the declared floor (3.9) to 3.14, on Linux and Windows (macOS: `tests-macos`, the oldest and the newest), with each set of dependencies:
     #   full           cryptography (the declared dependency) and the openssl command line (the optional differential of
-    #                  tests/test_tsa_pkix.py), the whole suite, 489 tests, none skipped;
-    #   no-openssl     cryptography, no openssl on the PATH: the whole suite, 489 tests, none skipped (the differential
+    #                  tests/test_tsa_pkix.py), the whole suite, 496 tests, none skipped;
+    #   no-openssl     cryptography, no openssl on the PATH: the whole suite, 496 tests, none skipped (the differential
     #                  then compares nothing, and the test still runs every case);
     #   no-cryptography the documented exit 74 path, with cryptography really absent (not masked): the tests that do not
     #                  need it, and the command line on the live
@@ -78,14 +78,14 @@ jobs:
           if command -v cygpath > /dev/null; then d=$(cygpath -u "$d"); fi      # Git Bash on Windows reads POSIX paths
           echo "WAR_PATH=$d" >> "$GITHUB_ENV"
           PATH="$d" python -c "import shutil, sys; p = shutil.which('openssl'); print('openssl:', p); sys.exit(1 if p else 0)"
-      - name: "The whole suite (489 tests, none skipped)"
+      - name: "The whole suite (496 tests, none skipped)"
         if: matrix.deps != 'no-cryptography'
         run: |
           set -e
           set +e; out=$(PATH="${WAR_PATH:-$PATH}" python -B -m unittest discover -s tests 2>&1); rc=$?; set -e   # PATH for python only
           [ $rc = 0 ] || { echo "$out" | tail -80; exit 1; }
           echo "$out" | tail -3
-          grep -Eq "^Ran 489 tests in [0-9.]+s" <<<"$out" || { echo "::error::discovery did not run 489 tests"; exit 1; }
+          grep -Eq "^Ran 496 tests in [0-9.]+s" <<<"$out" || { echo "::error::discovery did not run 496 tests"; exit 1; }
           [ "$(echo "$out" | tail -1 | tr -d '\r')" = "OK" ] || { echo "::error::the summary line is not a plain OK (a skip?)"; exit 1; }
       - name: "no-cryptography: the module is absent, and the tests that do not need it pass"
         if: matrix.deps == 'no-cryptography'
@@ -93,10 +93,10 @@ jobs:
           set -e
           python -c "import importlib.util, sys; sys.exit(1 if importlib.util.find_spec('cryptography') else 0)"
           cd tests
-          set +e; out=$(python -B -m unittest test_release_0121 test_cli.CLI.test_without_cryptography_full_report test_cli.CLI.test_refused_before_crypto_needs_no_crypto test_cli.CLI.test_refusal_report 2>&1); rc=$?; set -e   # classe-ok: C78 the tests of the exit codes without cryptography; test_jcs_json and test_status_info pass without it too and run in the other cells
+          set +e; out=$(python -B -m unittest test_release_0121 test_key_argument_20270101.KeyAsAnArgument.test_refused_in_every_place test_cli.CLI.test_without_cryptography_full_report test_cli.CLI.test_refused_before_crypto_needs_no_crypto test_cli.CLI.test_refusal_report 2>&1); rc=$?; set -e   # classe-ok: C78 the tests of the exit codes without cryptography; test_jcs_json and test_status_info pass without it too and run in the other cells
           [ $rc = 0 ] || { echo "$out" | tail -60; exit 1; }
           echo "$out" | tail -3
-          grep -Eq "^Ran 19 tests in [0-9.]+s" <<<"$out" || { echo "::error::expected 19 tests"; exit 1; }
+          grep -Eq "^Ran 20 tests in [0-9.]+s" <<<"$out" || { echo "::error::expected 20 tests"; exit 1; }
           [ "$(echo "$out" | tail -1 | tr -d '\r')" = "OK" ] || { echo "::error::not a plain OK (a skip?)"; exit 1; }
       - name: "no-cryptography: exit 74 on the live record, 1 on vector 02 (a defect found without it), 2 on vector 21"
         if: matrix.deps == 'no-cryptography'
@@ -115,17 +115,17 @@ jobs:
               assert r['cannot_run'] and r['signature_valid'] is None and r['problem_codes'] == codes, r"
   tests-macos:
     needs: sources
-    # the steps of `tests` on macOS (Arm), under the job names that the main branch requires, at most 5 at a time: the macOS jobs
-    # GitHub runs together for an account.
+    # the steps of `tests` on macOS (Arm), under the job names that the main branch requires: the oldest and the newest Python, each
+    # set of dependencies once. The author runs the versions between on a Mac before a release.
     name: tests (macos, ${{ matrix.python-version }}, ${{ matrix.deps }})
     runs-on: ${{ matrix.os }}-latest
     strategy:
       fail-fast: false
-      max-parallel: 5
       matrix:
-        os: [macos]
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
-        deps: [full, no-openssl, no-cryptography]
+        include:
+          - {os: macos, python-version: "3.9", deps: no-openssl}
+          - {os: macos, python-version: "3.14", deps: full}
+          - {os: macos, python-version: "3.14", deps: no-cryptography}
     steps: *test-steps
   tests-more:
     needs: sources
@@ -182,17 +182,17 @@ jobs:
           enableCrossOsArchive: true
       - name: Third-party inputs
         run: python tools/fetch_sources.py
-      # 0.12.3, measured on 2026-12-28 (macOS, Python 3.11.18): 40.0.0 489/489; 39.0.2 68 failures + 8 errors = 76 of 489
+      # 0.12.4, measured on 2027-01-01 (macOS, Python 3.11.18): 40.0.0 496/496; 39.0.2 68 failures + 8 errors = 76 of 496
       # (the 72 of 0.12.2 and the 4 tests of test_pairs_of_defects_20261228 that authenticate a token).
-      - name: "cryptography 40.0.0: 489/489 pass (README)"
+      - name: "cryptography 40.0.0: 496/496 pass (README)"
         run: |
           set -e
           python -m pip install "cryptography==40.0.0"
           set +e; out=$(python -B -m unittest discover -s tests 2>&1); rc=$?; set -e
           [ $rc = 0 ] || { echo "$out" | tail -60; exit 1; }
-          grep -Eq "^Ran 489 tests in [0-9.]+s" <<<"$out" || { echo "::error::did not run 489 tests"; exit 1; }
+          grep -Eq "^Ran 496 tests in [0-9.]+s" <<<"$out" || { echo "::error::did not run 496 tests"; exit 1; }
           [ "$(echo "$out" | tail -1)" = "OK" ] || { echo "::error::the summary line is not a plain OK (a skip?)"; exit 1; }
-      - name: "cryptography 39.0.2: 76 of 489 fail by design, 413 pass (README); any other count, or a skip, is red"
+      - name: "cryptography 39.0.2: 76 of 496 fail by design, 420 pass (README); any other count, or a skip, is red"
         run: |
           set -e
           python -m pip install "cryptography==39.0.2"
@@ -203,7 +203,7 @@ jobs:
           bad=$(( ${fl:-0} + ${er:-0} ))   # unittest splits the 76 into failures and errors
           echo "ran $n, exit $rc, failures ${fl:-0} + errors ${er:-0} = $bad"
           case "$(echo "$out" | tail -1)" in *skipped=*) echo "::error::a test was skipped"; exit 1;; esac
-          [ "$n" = 489 ] && [ "$rc" = 1 ] && [ "$bad" = 76 ] || { echo "::error::expected 489 run and 76 not passing"; exit 1; }
+          [ "$n" = 496 ] && [ "$rc" = 1 ] && [ "$bad" = 76 ] || { echo "::error::expected 496 run and 76 not passing"; exit 1; }
   mutants:
     needs: sources
     # the targeted mutants of the README: about 14 minutes at 0.12.2, before the bench of 0.12.3, so a job of its own (Linux: the scripts link the

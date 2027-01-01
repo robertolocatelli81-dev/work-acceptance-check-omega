@@ -9,6 +9,9 @@ happened are counted and printed.
 Usage: python3 -B tools/differential_0100.py . DIR0100 [control]   (DIR0100: an archive of 70d2df7).
 `control`: the positive control, 0.11.0 with its defaults instead of --profile 1.4.7, so the bench must report differences."""
 import sys, os, json, glob, copy, importlib.util, itertools
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 repo, d0100 = sys.argv[1], sys.argv[2]
 sys.path.insert(0, os.path.join(repo, "tools")); sys.path.insert(0, os.path.join(repo, "tests")); sys.path.insert(0, repo)
 import war_verify as w11, fuzz

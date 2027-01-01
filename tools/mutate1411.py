@@ -4,6 +4,9 @@ usage: python3 -B tools/mutate1411.py PYTHON [I/N]   (an interpreter with crypto
 counted from 0, so that N processes share the list: the totals are then the sum of their lines)"""
 import os, shutil, subprocess, sys, tempfile
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 PY = sys.argv[1]
 src = open(os.path.join(REPO, "war_verify.py"), encoding="utf-8").read()
 GATE = 'if opts["criteria_noncharacters"] == "unreadable":                        # X4, Q36'
@@ -59,7 +62,7 @@ M = [
  ("X7 usage line of the profile", "  --profile 1.4.8              the reading 0.11.0 gave to 1.4.8", "  --profile 1.4.8              the reading 0.10.0 gave to 1.4.8"),
  ("X7 usage error names the profile", "--profile takes 1.4.8, 1.4.7,", "--profile takes 1.4.7,"),
  ("X7 usage line of the defaults", "defaults follow profile 1.4.11 (", "defaults follow profile 1.4.8 ("),
- ("the version", 'VERSION = "war_verify 0.12.3"', 'VERSION = "war_verify 0.11.0"'),
+ ("the version", 'VERSION = "war_verify 0.12.4"', 'VERSION = "war_verify 0.11.0"'),
  ("the docstring", "draft profile 1.4.11 (schema identifier 1.2).", "draft profile 1.4.8 (schema identifier 1.2)."),
 ]
 TESTS = ["tests/test_profile1411.py", "tests/test_profile148.py", "tests/test_cli.py"]
@@ -71,6 +74,7 @@ def run(text):
             shutil.copytree(os.path.join(REPO, x), os.path.join(d, x))
         for x in ("fonti", "roots"):
             os.symlink(os.path.join(REPO, x), os.path.join(d, x))
+        shutil.copy(os.path.join(REPO, "nucleo_arguments.py"), d)
         open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8", newline="\n").write(text)
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         dead = []

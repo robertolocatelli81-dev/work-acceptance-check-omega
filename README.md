@@ -2,7 +2,8 @@
 
 `war_verify.py` checks a work-acceptance record (Trilatic draft profile 1.4.12 at
 maximusrufus/work-acceptance-record@5f7517a, vectors 01-128, schema identifier `trilatic.acceptance-receipt/1.2`, unchanged since
-1.2.1) the way the profile README describes, and refuses anything it does not understand. Version 0.12.3 corrects the exit code: a forged
+1.2.1) the way the profile README describes, and refuses anything it does not understand. Version 0.12.4 does not repeat a private
+key given by mistake as an argument (see "Version 0.12.4"). Version 0.12.3 corrects the exit code: a forged
 time-stamp token no longer gives exit 0 (see "Version 0.12.3"). Version 0.12.2 keeps a secret given by
 mistake out of its output and changes no reading (see "Version 0.12.2"). Version 0.12.1 corrects defects of
 0.12.0 and changes no reading (see "Version 0.12.1"). Version 0.12.0 follows step 4 of 1.4.12,
@@ -40,7 +41,8 @@ was made the default of 0.12.0, with no change of `war_verify.py`, by an agent t
 `x402_capture/capture_gate.py`, at any commit; its brief carried the coordinator's measures of 0.12.0 on 127-128 (see "What was read").
 
 Licence of this project's own files: MIT OR Apache-2.0 (`LICENSE-MIT`,
-`LICENSE-APACHE`). The new vectors in `vectors/` are CC0, like the upstream vectors.
+`LICENSE-APACHE`), but for `nucleo_arguments.py`: Apache-2.0, the unmodified `nucleo/arguments.py` of
+[omega-nucleo-comune](https://github.com/robertolocatelli81-dev/omega-nucleo-comune) v0.11.2 (commit 4362d25, same author). The new vectors in `vectors/` are CC0, like the upstream vectors.
 
 Third-party inputs are **not included** in this repository. `python3 tools/fetch_sources.py` downloads them from the
 commits and URLs pinned in `SOURCES.json` into `fonti/` and `roots/`, and keeps a file only if its SHA-256 matches;
@@ -217,6 +219,16 @@ JSON text is counted on the text before it is parsed, so a text deeper than 64 i
 (see "Version 0.12.1"); an option key that `war_verify.verify` does not know is an error (`ValueError`), and so is an option of
 `tools/score.py` (exit 2, with the reason).
 
+## Version 0.12.4: a private key given as an argument
+
+A private key put by mistake in the place of a file, or of an option's value, was repeated in the error up to 0.12.3. Now any argument with the
+form of a private key (a PEM, 43 or more hexadecimal or base64 digits, a list of 31 or more bytes, a secret seed of Stellar) is a usage error,
+exit 64, before anything is read, and is not repeated. For a file whose name has that form write `./` before it. The rule is in `nucleo_arguments.py`, to be
+kept beside `war_verify.py`; without it there is a warning on standard error and the rest works. No reading and no outcome of a vector changes.
+Not always recognised, and then repeated as before: a secret shorter than 43 characters; a key with an extension (`KEY.json`); a key that is the
+whole name of a file in a folder that is there; a hexadecimal key after a `/`; for the programs of `tools/`, a seed of Stellar after `--`; the
+other cases are in the README of omega-nucleo-comune 0.11.2. The shell and its history have seen the key all the same: replace it.
+
 ## Version 0.12.3 (2026-12-29): the exit code when a token is forged, or a check cannot run
 
 Three corrections of the exit code, which is this verifier's own: the profile states outcomes, and no exit code for a record. No reading of
@@ -300,8 +312,9 @@ on 0.12.0: 131/131 documents and 1193/1193 fields with the live record. The whol
 - `compare`, used by `--vector`, stopped with a `TypeError` traceback when an expected `problem_codes` or `warning_codes` list held a
   list or an object; such a list now disagrees.
 - Tests and tools open every text file with `encoding="utf-8"`, `tools/score.py` names files with `/` on every system, and
-  `.gitattributes` keeps every file's bytes as committed (`* -text`). The CI runs on every branch push, on Linux, macOS and Windows,
-  Python 3.9 to 3.14, each with the openssl command line, without it, and without `cryptography` (see "Tests"), with the actions
+  `.gitattributes` keeps every file's bytes as committed (`* -text`). The CI runs on every branch push, on Linux and Windows,
+  Python 3.9 to 3.14, each with the openssl command line, without it, and without `cryptography` (see "Tests"), and on macOS with 3.9
+  and 3.14, each of the three at least once (the author runs the versions between on a Mac before a release), with the actions
   pinned by commit; `release.yml` publishes the source archives of a tag with SHA256SUMS and build provenance (see `CHANGELOG.md`;
   `SECURITY.md` for reports).
 
@@ -832,7 +845,7 @@ alone (version 0.3.0) supplies the anchors for `tsa_signature`; it then replaces
 
 ### Order of the exit codes
 
-Exit 64 is a usage error. Exit 74 means a check could not run, for example `cryptography` is not importable or
+Exit 64 is a usage error, a private key as an argument among them. Exit 74 means a check could not run, for example `cryptography` is not importable or
 `--tsa-roots` holds no certificate, and nothing else was found wrong. When several things hold at once, the exit code is the
 first of this list that applies (up to 0.12.2, 74 came before 1):
 
@@ -980,6 +993,7 @@ Only these files; their URLs and SHA-256 values are in `SOURCES.json`, or given 
 but are not kept. The 1.2.1 sources were first fetched on
 2026-10-18T06:14:50Z, the 1.3 sources at 2026-10-18T15:31Z:
 
+- for 0.12.4: nothing of the profile was read, and `SOURCES.json` is unchanged (450 rows).
 - for 0.12.3, on 2026-12-28 (the exit code, no reading changed): no file was added to `fonti/` or `roots/`, and `SOURCES.json` is
   unchanged (450 rows). The profile README at 5f7517a was read again: the only exit it states is that of its own vector
   runner (non-zero on a disagreement, as `--vector` here).
@@ -2105,9 +2119,17 @@ free-form `record_id`; one time format; and a rule saying that the relying party
 
 ```
 python3 tools/fetch_sources.py                   # third-party inputs, from dated copies pinned by SHA-256 (needs network once)
-python3 -B -m unittest discover -s tests          # 489 tests
+python3 -B -m unittest discover -s tests          # 496 tests
 sh tools/run_results.sh                           # regenerates results/ (scores, fuzz, Ed25519, live record, composition)
 ```
+
+Measured on 2027-01-01 (0.12.4), with the sources checked by `tools/fetch_sources.py` (450/450), on macOS (Arm): 496/496 pass with
+Python 3.9 to 3.14 and `cryptography` 51.0.1, with openssl on the PATH and without it, and on 3.11.18 with `cryptography` 40.0.0. With
+39.0.2 (3.11.18) 76 of the 496 fail by design (68 failures and 8 errors, as at 0.12.3: the 7 new tests pass). Without `cryptography`, on
+3.9 to 3.14, the 20 tests of the CI pass. A key made for the run, in 6 forms, in every option and place of the command line: 0.12.3
+repeats it in 197 runs of 744, 0.12.4 in none. The mutant benches of the CI: 68/68, 40/40, 32/32, 54/54, 87/87, 40/40, 81/81, 44/44 and 60/60
+killed. `sh tools/run_results.sh`: every file is the one of 0.12.3, but for the version in `results/selftest_pkix.json`. Linux and
+Windows: by the CI.
 
 Measured on 2026-12-28 (0.12.3), with the sources checked by `tools/fetch_sources.py` (450/450): 489/489 pass on macOS (Arm) with
 Python 3.9.25, 3.10.22, 3.11.18, 3.12.16, 3.13.18 and 3.14.11, each with `cryptography` 51.0.1, on 3.9.25 and 3.14.11 with no openssl

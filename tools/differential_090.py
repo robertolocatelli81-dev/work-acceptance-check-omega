@@ -8,6 +8,9 @@ Usage: python3 -B tools/differential_090.py . DIR090 [control|repeated]   (DIR09
 `repeated`: `--rp-repeated bytes` in both; the value keeps its name but not its block (README V1), so differences are
 expected, and each one must be the block and the notes only."""
 import sys, os, json, glob, copy, importlib.util, itertools
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 repo, d090 = sys.argv[1], sys.argv[2]
 sys.path.insert(0, os.path.join(repo, "tools")); sys.path.insert(0, os.path.join(repo, "tests")); sys.path.insert(0, repo)
 import war_verify as w10, fuzz

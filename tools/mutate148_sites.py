@@ -7,6 +7,9 @@ import ast, os, shutil, subprocess, sys, tempfile
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import mutate
+from _args import no_private_key  # noqa: E402
+
+no_private_key()
 PY, OLD = sys.argv[1], sys.argv[2]
 src = open(os.path.join(REPO, "war_verify.py"), encoding="utf-8").read()
 EQUIVALENT = {}
@@ -20,6 +23,7 @@ def run(text):
             shutil.copytree(os.path.join(REPO, x), os.path.join(d, x))
         for x in ("fonti", "roots"):
             os.symlink(os.path.join(REPO, x), os.path.join(d, x))
+        shutil.copy(os.path.join(REPO, "nucleo_arguments.py"), d)
         open(os.path.join(d, "war_verify.py"), "w", encoding="utf-8", newline="\n").write(text)
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         for t in TESTS:                                 # stops at the first test file that fails

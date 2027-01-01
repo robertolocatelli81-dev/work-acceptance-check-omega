@@ -54,6 +54,7 @@ Exit codes:  0  the record is accepted as stated (signature valid, no problem co
 import base64
 import binascii
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -61,7 +62,13 @@ import sys
 import unicodedata
 from fractions import Fraction
 
-VERSION = "war_verify 0.12.3"
+VERSION = "war_verify 0.12.4"
+_spec = importlib.util.spec_from_file_location("nucleo_arguments", os.path.join(os.path.dirname(os.path.realpath(__file__)), "nucleo_arguments.py"))
+_arguments = importlib.util.module_from_spec(_spec)
+try:
+    _spec.loader.exec_module(_arguments)
+except FileNotFoundError:        # this file copied alone: main says so
+    _arguments = None
 
 try:  # the only third-party dependency; its absence is exit 74, never a silent skip
     from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
@@ -2964,6 +2971,12 @@ def exit_code(rep):
 
 def main(argv):
     args = list(argv[1:])
+    if _arguments is None:
+        sys.stderr.write("warning: nucleo_arguments.py is not beside war_verify.py: a private key given as an argument by mistake "
+                         "would be repeated\n")
+    elif _arguments.private_keys(args):       # before anything is read or repeated
+        sys.stderr.write(_arguments.KEY_AS_ARGUMENT + "\n")
+        return 64
     opts = {}
     vector_mode = False
     keyfile = None
